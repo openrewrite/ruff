@@ -36,7 +36,7 @@ use ty_python_core::{
 /// to distinguish them: standard-library methods have modeled behavior, while user-defined or
 /// opaque methods may replace the member value arbitrarily.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, salsa::SalsaValue)]
-pub(super) enum ResolvedEnumMethod<'db> {
+pub enum ResolvedEnumMethod<'db> {
     #[default]
     Absent,
     StandardLibrary(FunctionType<'db>),
@@ -96,7 +96,7 @@ impl KnownEnumDataTypeMixin {
 }
 
 impl<'db> ResolvedEnumMethod<'db> {
-    pub(super) const fn function(self) -> Option<FunctionType<'db>> {
+    pub const fn function(self) -> Option<FunctionType<'db>> {
         match self {
             Self::StandardLibrary(function) | Self::UserDefined(function) => Some(function),
             Self::Absent | Self::Opaque => None,
@@ -118,12 +118,12 @@ impl<'db> ResolvedEnumMethod<'db> {
 /// standard-library data types but treats user-defined data types and constructors as possible
 /// transformations, while alias detection follows the value captured before `__init__`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, salsa::SalsaValue)]
-pub(super) struct EnumValueConstruction<'db> {
-    pub(super) init: ResolvedEnumMethod<'db>,
-    pub(super) new: ResolvedEnumMethod<'db>,
+pub struct EnumValueConstruction<'db> {
+    pub init: ResolvedEnumMethod<'db>,
+    pub new: ResolvedEnumMethod<'db>,
     has_opaque_value_generator: bool,
     data_type: InheritedEnumDataType,
-    pub(super) metaclass_may_transform_values: bool,
+    pub metaclass_may_transform_values: bool,
 }
 
 impl<'db> EnumValueConstruction<'db> {
@@ -132,7 +132,7 @@ impl<'db> EnumValueConstruction<'db> {
     ///
     /// User-defined data types and constructor methods may replace `_value_`; a custom metaclass may
     /// rewrite the member value before construction.
-    pub(crate) const fn can_validate_with_value_annotation(self) -> bool {
+    pub const fn can_validate_with_value_annotation(self) -> bool {
         matches!(self.init, ResolvedEnumMethod::Absent)
             && matches!(self.new, ResolvedEnumMethod::Absent)
             && !matches!(self.data_type, InheritedEnumDataType::Opaque)
@@ -221,28 +221,28 @@ impl<'db> EnumValueAnnotation<'db> {
 }
 
 #[derive(Debug, PartialEq, Eq, salsa::SalsaValue)]
-pub(crate) struct EnumMetadata<'db> {
-    pub(crate) members: FxIndexMap<Name, Type<'db>>,
+pub struct EnumMetadata<'db> {
+    pub members: FxIndexMap<Name, Type<'db>>,
     aliases: FxHashMap<Name, Name>,
     /// Members whose canonical identity depends on control flow in the class body.
     uncertain_members: FxHashSet<Name>,
 
     /// Whether alias detection was precise for every member declaration.
-    pub(super) aliases_are_known: bool,
+    pub aliases_are_known: bool,
 
     /// Members whose values were defined using `auto()`.
-    pub(crate) auto_members: FxHashSet<Name>,
+    pub auto_members: FxHashSet<Name>,
 
     /// The effective `_value_` annotation, including where it was defined.
     value_annotation: Option<EnumValueAnnotation<'db>>,
 
     /// How enum construction may transform declared member values.
-    pub(super) value_construction: EnumValueConstruction<'db>,
+    pub value_construction: EnumValueConstruction<'db>,
 }
 
 impl get_size2::GetSize for EnumMetadata<'_> {}
 
-pub(super) fn class_overrides_enum_attribute<'db>(
+pub fn class_overrides_enum_attribute<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     class: ClassLiteral<'db>,
@@ -290,27 +290,27 @@ pub(super) fn class_overrides_enum_attribute<'db>(
 #[salsa::interned(debug, heap_size=ruff_memory_usage::heap_size)]
 pub struct EnumClassLiteral<'db> {
     #[returns(copy)]
-    pub(crate) class_literal: ClassLiteral<'db>,
+    pub class_literal: ClassLiteral<'db>,
     #[returns(ref)]
-    pub(crate) member_names: FxOrderSet<Name>,
+    pub member_names: FxOrderSet<Name>,
     #[returns(ref)]
-    pub(crate) aliases: Box<[(Name, Name)]>,
+    pub aliases: Box<[(Name, Name)]>,
     /// Whether the canonical member and alias sets are known exactly.
     #[returns(copy)]
-    pub(super) aliases_are_known: bool,
+    pub aliases_are_known: bool,
     /// Whether the canonical members exhaust the runtime values of this enum class.
     ///
     /// `Flag` classes and transforming metaclasses can create runtime members beyond those
     /// declared in the class body, so their declared members are not a closed value set.
     #[returns(copy)]
-    pub(crate) members_are_exhaustive: bool,
+    pub members_are_exhaustive: bool,
 }
 
 // The Salsa heap is tracked separately.
 impl get_size2::GetSize for EnumClassLiteral<'_> {}
 
 impl<'db> ClassLiteral<'db> {
-    pub(crate) fn into_enum_class(self, db: &'db dyn Db) -> Option<EnumClassLiteral<'db>> {
+    pub fn into_enum_class(self, db: &'db dyn Db) -> Option<EnumClassLiteral<'db>> {
         enum_class_literal(db, self)
     }
 }
@@ -348,11 +348,11 @@ fn enum_class_literal<'db>(
 }
 
 impl<'db> EnumClassLiteral<'db> {
-    pub(crate) fn member_count(self, db: &'db dyn Db) -> usize {
+    pub fn member_count(self, db: &'db dyn Db) -> usize {
         self.member_names(db).len()
     }
 
-    pub(crate) fn resolve_member(self, db: &'db dyn Db, name: &Name) -> Option<&'db Name> {
+    pub fn resolve_member(self, db: &'db dyn Db, name: &Name) -> Option<&'db Name> {
         if let Some(member) = self.member_names(db).get(name) {
             return Some(member);
         }
@@ -364,7 +364,7 @@ impl<'db> EnumClassLiteral<'db> {
         Some(&aliases[alias_index].1)
     }
 
-    pub(crate) fn member_type(
+    pub fn member_type(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -385,12 +385,12 @@ impl<'db> EnumClassLiteral<'db> {
     /// This is the canonical member name when alias detection is precise. When alias detection is
     /// inconclusive, we intentionally favor useful literal inference and assume the declaration is
     /// canonical, even though custom enum construction could make it an alias of another member.
-    pub(crate) fn name_type(self, db: &'db dyn Db, name: &Name) -> Option<Type<'db>> {
+    pub fn name_type(self, db: &'db dyn Db, name: &Name) -> Option<Type<'db>> {
         self.resolve_member(db, name)
             .map(|name| Type::string_literal(db, name))
     }
 
-    pub(crate) fn value_type(self, db: &'db dyn Db, name: &Name) -> Option<Type<'db>> {
+    pub fn value_type(self, db: &'db dyn Db, name: &Name) -> Option<Type<'db>> {
         let name = self.resolve_member(db, name)?;
         let class = self.class_literal(db);
         let env = ProgramEnvironment::from_file(class.program_file(db));
@@ -402,7 +402,7 @@ impl<'db> EnumClassLiteral<'db> {
 ///
 /// The enum-owned `.name`/`.value` attributes can often be answered directly. Other members
 /// expand through the remaining literal union so descriptor lookup sees ordinary enum literals.
-pub(super) fn instance_member_for_enum_complement<'db>(
+pub fn instance_member_for_enum_complement<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     complement: EnumComplement<'db>,
@@ -421,7 +421,7 @@ pub(super) fn instance_member_for_enum_complement<'db>(
 ///
 /// This mirrors `instance_member_for_enum_complement`, but routes the non-special case through
 /// general member lookup so descriptor and class-variable policy is still applied.
-pub(super) fn member_lookup_for_enum_complement<'db>(
+pub fn member_lookup_for_enum_complement<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     complement: EnumComplement<'db>,
@@ -518,7 +518,7 @@ impl<'db> EnumMetadata<'db> {
     }
 
     /// Return whether `name` is an enum member, including aliases.
-    pub(super) fn contains_member(&self, name: &str) -> bool {
+    pub fn contains_member(&self, name: &str) -> bool {
         self.members.contains_key(name) || self.aliases.contains_key(name)
     }
 
@@ -559,7 +559,7 @@ impl<'db> EnumMetadata<'db> {
     ///
     /// Unlike [`Self::value_type`], this does not substitute a `_value_` annotation for the
     /// concrete payload.
-    pub(super) fn concrete_value_type(
+    pub fn concrete_value_type(
         &self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -588,7 +588,7 @@ impl<'db> EnumMetadata<'db> {
     /// If there is a user-defined data type, a custom `__init__` or `__new__`, or a custom enum
     /// metaclass that may transform member values, returns `Any`.
     /// Otherwise, returns the union of the individual member value types.
-    pub(crate) fn instance_value_type(
+    pub fn instance_value_type(
         &self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -612,7 +612,7 @@ impl<'db> EnumMetadata<'db> {
     }
 
     /// Returns the effective `_value_` annotation type without its provenance.
-    pub(crate) fn value_annotation_type(&self) -> Option<Type<'db>> {
+    pub fn value_annotation_type(&self) -> Option<Type<'db>> {
         self.value_annotation.map(EnumValueAnnotation::ty)
     }
 
@@ -620,7 +620,7 @@ impl<'db> EnumMetadata<'db> {
     /// narrowed to a specific member (e.g. `x: MyEnum` where `MyEnum` has multiple members).
     ///
     /// Returns the union of all member name string literals.
-    pub(crate) fn instance_name_type(
+    pub fn instance_name_type(
         &self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -659,25 +659,25 @@ impl<'db> EnumMetadata<'db> {
 #[salsa::interned(debug, heap_size=ruff_memory_usage::heap_size)]
 pub struct EnumComplementType<'db> {
     #[returns(copy)]
-    pub(crate) enum_class_literal: EnumClassLiteral<'db>,
+    pub enum_class_literal: EnumClassLiteral<'db>,
     /// Canonical enum-member names excluded by this complement.
     #[returns(ref)]
-    pub(crate) excluded_names: FxOrderSet<Name>,
+    pub excluded_names: FxOrderSet<Name>,
     /// The rest of the intersection's positive components, such as `Any`, that must be kept when
     /// expanding the complement.
     #[returns(ref)]
-    pub(crate) rest: FxOrderSet<Type<'db>>,
+    pub rest: FxOrderSet<Type<'db>>,
 }
 
 // The Salsa heap is tracked separately.
 impl get_size2::GetSize for EnumComplementType<'_> {}
 
-pub(crate) type EnumComplement<'db> = EnumComplementType<'db>;
+pub type EnumComplement<'db> = EnumComplementType<'db>;
 
 #[salsa::tracked]
 impl<'db> EnumComplementType<'db> {
     /// Recognize the compact enum-complement shape inside an intersection.
-    pub(crate) fn from_intersection_parts(
+    pub fn from_intersection_parts(
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
         positive: &FxOrderSet<Type<'db>>,
@@ -734,7 +734,7 @@ impl<'db> EnumComplementType<'db> {
         })
     }
 
-    pub(crate) fn enum_class(self, db: &'db dyn Db) -> ClassLiteral<'db> {
+    pub fn enum_class(self, db: &'db dyn Db) -> ClassLiteral<'db> {
         self.enum_class_literal(db).class_literal(db)
     }
 
@@ -754,7 +754,7 @@ impl<'db> EnumComplementType<'db> {
     ///
     /// Complements with rest components are not singletons, because those positive intersection
     /// components must still be preserved even when only one enum member remains.
-    pub(crate) fn is_singleton(self, db: &'db dyn Db) -> bool {
+    pub fn is_singleton(self, db: &'db dyn Db) -> bool {
         self.rest(db).is_empty() && self.remaining_member_count(db) == 1
     }
 
@@ -770,7 +770,7 @@ impl<'db> EnumComplementType<'db> {
     }
 
     /// Expand this complement to the union of enum literals that remain possible.
-    pub(crate) fn remaining_literal_union(
+    pub fn remaining_literal_union(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -814,7 +814,7 @@ impl<'db> EnumComplementType<'db> {
     ///
     /// This keeps small enum complements readable as literal groups while preserving the compact
     /// intersection form for large generated enums.
-    pub(crate) fn remaining_literal_types_for_display(
+    pub fn remaining_literal_types_for_display(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -903,7 +903,7 @@ impl<'db> EnumComplementType<'db> {
     }
 
     /// Return `true` if users can spell an equivalent type for this complement.
-    pub(crate) fn is_spellable(self, db: &'db dyn Db) -> bool {
+    pub fn is_spellable(self, db: &'db dyn Db) -> bool {
         // A plain enum complement is an implementation detail for a type that users can still spell
         // as a union of the remaining enum literals. Complements with `rest` components, such as
         // `Color & Any & ~Literal[Color.RED]`, are not equivalent to that literal union because the
@@ -912,7 +912,7 @@ impl<'db> EnumComplementType<'db> {
     }
 
     /// Map the complement's remaining components without expanding open recursive bodies.
-    pub(super) fn apply_type_mapping_impl<'a>(
+    pub fn apply_type_mapping_impl<'a>(
         self,
         db: &'db dyn Db,
         type_mapping: &TypeMapping<'a, 'db>,
@@ -936,11 +936,7 @@ impl<'db> EnumComplementType<'db> {
     }
 
     /// Reconstruct the equivalent set-theoretic intersection.
-    pub(crate) fn to_intersection(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-    ) -> Type<'db> {
+    pub fn to_intersection(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
         let enum_class = self.enum_class(db);
         let mut positive = FxOrderSet::from_iter([enum_class.to_non_generic_instance(db, env)]);
         positive.extend(self.rest(db).iter().copied());
@@ -960,7 +956,7 @@ impl<'db> EnumComplementType<'db> {
 
 /// Returns the set of names listed in an enum's `_ignore_` attribute.
 #[salsa::tracked(returns(ref), heap_size=ruff_memory_usage::heap_size)]
-pub(crate) fn enum_ignored_names<'db>(db: &'db dyn Db, scope_id: ScopeId<'db>) -> FxHashSet<Name> {
+pub fn enum_ignored_names<'db>(db: &'db dyn Db, scope_id: ScopeId<'db>) -> FxHashSet<Name> {
     let use_def_map = use_def_map(db, scope_id);
     let table = place_table(db, scope_id);
 
@@ -1020,7 +1016,7 @@ fn try_register_alias<'db>(
 /// enums, ty tracks the last value for targets through Python 3.10 and the highest value for
 /// targets from Python 3.11 onward.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(super) enum EnumAutoHistory {
+pub enum EnumAutoHistory {
     #[default]
     Empty,
     Literal(i64),
@@ -1029,7 +1025,7 @@ pub(super) enum EnumAutoHistory {
 }
 
 impl EnumAutoHistory {
-    pub(super) fn with_value<'db>(
+    pub fn with_value<'db>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1065,7 +1061,7 @@ impl EnumAutoHistory {
         }
     }
 
-    pub(super) fn next_value<'db>(
+    pub fn next_value<'db>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1151,10 +1147,7 @@ fn assigned_local_name<'db>(db: &'db dyn Db, definition: Definition<'db>) -> Opt
 
 /// List all members of an enum.
 #[salsa::tracked(returns(as_ref), cycle_initial=|_, _, _, _| Some(EnumMetadata::empty()), heap_size=ruff_memory_usage::heap_size)]
-pub(crate) fn enum_metadata<'db>(
-    db: &'db dyn Db,
-    class: ClassLiteral<'db>,
-) -> Option<EnumMetadata<'db>> {
+pub fn enum_metadata<'db>(db: &'db dyn Db, class: ClassLiteral<'db>) -> Option<EnumMetadata<'db>> {
     let class = match class {
         ClassLiteral::Static(class) => class,
         ClassLiteral::Dynamic(..) => {
@@ -1766,7 +1759,7 @@ fn resolve_enum_method<'db>(
 }
 
 /// Return the enum's canonical member literals when they exhaust its runtime domain.
-pub(crate) fn enum_member_literals<'a, 'db: 'a>(
+pub fn enum_member_literals<'a, 'db: 'a>(
     db: &'db dyn Db,
     class: ClassLiteral<'db>,
     exclude_member: Option<&'a Name>,
@@ -1787,13 +1780,13 @@ pub(crate) fn enum_member_literals<'a, 'db: 'a>(
 }
 
 /// Return whether the enum has exactly one possible runtime value.
-pub(crate) fn is_single_member_enum<'db>(db: &'db dyn Db, class: ClassLiteral<'db>) -> bool {
+pub fn is_single_member_enum<'db>(db: &'db dyn Db, class: ClassLiteral<'db>) -> bool {
     class.into_enum_class(db).is_some_and(|enum_class| {
         enum_class.members_are_exhaustive(db) && enum_class.member_count(db) == 1
     })
 }
 
-pub(crate) fn is_enum_class<'db>(db: &'db dyn Db, ty: Type<'db>) -> bool {
+pub fn is_enum_class<'db>(db: &'db dyn Db, ty: Type<'db>) -> bool {
     match ty {
         Type::ClassLiteral(class_literal) => enum_metadata(db, class_literal).is_some(),
         _ => false,
@@ -1805,7 +1798,7 @@ pub(crate) fn is_enum_class<'db>(db: &'db dyn Db, ty: Type<'db>) -> bool {
 ///
 /// This is a lighter-weight check than `enum_metadata`, which additionally
 /// verifies that the class has members.
-pub(crate) fn is_enum_class_by_inheritance<'db>(
+pub fn is_enum_class_by_inheritance<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     class: StaticClassLiteral<'db>,
@@ -1820,7 +1813,7 @@ pub(crate) fn is_enum_class_by_inheritance<'db>(
 }
 
 /// Enum namespaces keep descriptors as ordinary class attributes.
-pub(super) fn is_enum_descriptor<'db>(
+pub fn is_enum_descriptor<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     ty: Type<'db>,
@@ -1853,7 +1846,7 @@ pub(super) fn is_enum_descriptor<'db>(
 }
 
 /// Identify instances of the markers consumed by the enum namespace, including subclasses.
-pub(super) fn enum_marker_class<'db>(
+pub fn enum_marker_class<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     ty: Type<'db>,
@@ -1877,7 +1870,7 @@ pub(super) fn enum_marker_class<'db>(
 }
 
 /// Both `enum.member` and `enum.nonmember` store their argument in `value`.
-pub(super) fn enum_wrapper_value<'db>(
+pub fn enum_wrapper_value<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     wrapper: Type<'db>,
@@ -1895,7 +1888,7 @@ pub(super) fn enum_wrapper_value<'db>(
 /// returns the inner value, not the `nonmember` wrapper.
 ///
 /// Returns `Some(value_type)` if the type is a `nonmember[T]`, otherwise `None`.
-pub(crate) fn try_unwrap_nonmember_value<'db>(
+pub fn try_unwrap_nonmember_value<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     ty: Type<'db>,

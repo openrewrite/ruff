@@ -9,7 +9,7 @@ use crate::types::Type;
 /// Inference usually visits nodes close to their AST order. Keeping those entries sorted
 /// lets us append whole child regions and freeze the result without sorting it again.
 #[derive(Default, Debug)]
-pub(super) struct ExpressionMap<'db> {
+pub struct ExpressionMap<'db> {
     sorted: Vec<(ExpressionNodeKey, Type<'db>)>,
     /// When present, holds all entries and leaves `sorted` empty. Boxing it keeps
     /// the builder small when the vector alone suffices.
@@ -24,7 +24,7 @@ impl<'db> ExpressionMap<'db> {
     /// If inserting into the sorted vector would exceed the cumulative shift budget,
     /// switch to a hash map to avoid quadratic work on widely reordered nodes.
     #[inline]
-    pub(super) fn insert(&mut self, key: ExpressionNodeKey, value: Type<'db>) -> Option<Type<'db>> {
+    pub fn insert(&mut self, key: ExpressionNodeKey, value: Type<'db>) -> Option<Type<'db>> {
         // In a list like `[1, -2]`, we record `2` before `-2`. Checking the last
         // two keys lets us insert `-2` between `1` and `2` without a binary search.
         const TAIL_SEARCH: usize = 2;
@@ -69,7 +69,7 @@ impl<'db> ExpressionMap<'db> {
         }
     }
 
-    pub(super) fn get(&self, key: ExpressionNodeKey) -> Option<&Type<'db>> {
+    pub fn get(&self, key: ExpressionNodeKey) -> Option<&Type<'db>> {
         if let Some(map) = &self.spill {
             return map.get(&key);
         }
@@ -79,14 +79,14 @@ impl<'db> ExpressionMap<'db> {
             .map(|i| &self.sorted[i].1)
     }
 
-    pub(super) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.spill
             .as_ref()
             .map_or(self.sorted.len(), |map| map.len())
     }
 
     /// Visit every node once, in unspecified order until the map is frozen.
-    pub(super) fn iter(&self) -> impl Iterator<Item = (ExpressionNodeKey, Type<'db>)> + '_ {
+    pub fn iter(&self) -> impl Iterator<Item = (ExpressionNodeKey, Type<'db>)> + '_ {
         self.sorted.iter().copied().chain(
             self.spill
                 .iter()
@@ -94,10 +94,7 @@ impl<'db> ExpressionMap<'db> {
         )
     }
 
-    pub(super) fn extend(
-        &mut self,
-        values: impl IntoIterator<Item = (ExpressionNodeKey, Type<'db>)>,
-    ) {
+    pub fn extend(&mut self, values: impl IntoIterator<Item = (ExpressionNodeKey, Type<'db>)>) {
         for (key, value) in values {
             self.insert(key, value);
         }
@@ -105,7 +102,7 @@ impl<'db> ExpressionMap<'db> {
 
     /// Merge entries with unique keys in ascending order, appending them directly
     /// when they follow all existing keys in the sorted vector.
-    pub(super) fn extend_sorted(&mut self, entries: &[(ExpressionNodeKey, Type<'db>)]) {
+    pub fn extend_sorted(&mut self, entries: &[(ExpressionNodeKey, Type<'db>)]) {
         let Some(&(first, _)) = entries.first() else {
             return;
         };
@@ -117,7 +114,7 @@ impl<'db> ExpressionMap<'db> {
     }
 
     /// Return entries in node order, sorting only if we switched to a hash map.
-    pub(super) fn into_sorted(self) -> Vec<(ExpressionNodeKey, Type<'db>)> {
+    pub fn into_sorted(self) -> Vec<(ExpressionNodeKey, Type<'db>)> {
         if let Some(map) = self.spill {
             let mut entries: Vec<_> = map.into_iter().collect();
             entries.sort_unstable_by_key(|(key, _)| *key);
@@ -127,7 +124,7 @@ impl<'db> ExpressionMap<'db> {
         }
     }
 
-    pub(super) fn freeze(self) -> FrozenMap<ExpressionNodeKey, Type<'db>> {
+    pub fn freeze(self) -> FrozenMap<ExpressionNodeKey, Type<'db>> {
         FrozenMap::from_sorted(self.into_sorted())
     }
 }

@@ -46,7 +46,7 @@ type ProcessSatisfied<'a, 'db, 'budget, B> = dyn Fn(
 /// lazily, which is more efficient than actually constructing the negation and then walking it
 /// normally.)
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(super) enum Polarity {
+pub enum Polarity {
     Positive,
     Negative,
 }
@@ -78,7 +78,7 @@ impl Break {
     }
 }
 
-pub(super) struct SolutionWalker<'db, 'budget> {
+pub struct SolutionWalker<'db, 'budget> {
     source_orders: FxIndexSet<AtomicConstraintId>,
     /// The root of the relation. Used to recover the original upper bounds for diagnostics,
     /// since derived bounds can obscure the original evidence.
@@ -123,7 +123,7 @@ struct PendingCandidateSolution<'db> {
 }
 
 impl<'db, 'budget> SolutionWalker<'db, 'budget> {
-    pub(super) fn for_node(
+    pub fn for_node(
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
         storage: &mut ConstraintSetStorage<'db>,
@@ -155,7 +155,7 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
         (walker, path)
     }
 
-    pub(super) fn with_search(mut self, search: CandidateSearch) -> Self {
+    pub fn with_search(mut self, search: CandidateSearch) -> Self {
         self.remaining_valid = match search {
             CandidateSearch::All(_) => None,
             CandidateSearch::FirstValid(limit) => Some(limit),
@@ -163,7 +163,7 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
         self
     }
 
-    pub(super) fn with_unspecialized_type_var_policy(
+    pub fn with_unspecialized_type_var_policy(
         mut self,
         unspecialized_type_var_policy: UnspecializedTypeVarPolicy,
     ) -> Self {
@@ -197,7 +197,7 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
         )
     }
 
-    pub(super) fn is_never_satisfied(
+    pub fn is_never_satisfied(
         &mut self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -225,7 +225,7 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
     /// Visit a BDD node and all of its descendants. We will add pending candidate solutions for
     /// any satisfiable path we discover from the node.
     #[expect(clippy::too_many_arguments)]
-    pub(super) fn visit_node(
+    pub fn visit_node(
         &mut self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1939,7 +1939,7 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
         ControlFlow::Continue(())
     }
 
-    pub(super) fn finish(mut self) -> CandidateSolutions<'db> {
+    pub fn finish(mut self) -> CandidateSolutions<'db> {
         if self.pending.is_empty() {
             return CandidateSolutions::Unsatisfiable;
         }

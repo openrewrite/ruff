@@ -41,11 +41,11 @@ use ty_python_core::{
 };
 
 impl<'db> Type<'db> {
-    pub(crate) const fn is_type_var(self) -> bool {
+    pub const fn is_type_var(self) -> bool {
         matches!(self, Type::TypeVar(_))
     }
 
-    pub(crate) const fn as_typevar(self) -> Option<BoundTypeVarInstance<'db>> {
+    pub const fn as_typevar(self) -> Option<BoundTypeVarInstance<'db>> {
         match self {
             Type::TypeVar(bound_typevar) => Some(bound_typevar),
             _ => None,
@@ -53,7 +53,7 @@ impl<'db> Type<'db> {
     }
 
     /// A bound type variable tuple, or the runtime object for an unbound legacy declaration.
-    pub(super) fn is_typevartuple_or_instance(self, db: &'db dyn Db) -> bool {
+    pub fn is_typevartuple_or_instance(self, db: &'db dyn Db) -> bool {
         match self {
             Self::TypeVar(typevar) => typevar.is_typevartuple(db),
             Self::KnownInstance(KnownInstanceType::TypeVar(typevar)) => {
@@ -63,11 +63,11 @@ impl<'db> Type<'db> {
         }
     }
 
-    pub(crate) fn has_typevar(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> bool {
+    pub fn has_typevar(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> bool {
         any_over_type(db, env, self, false, |ty| matches!(ty, Type::TypeVar(_)))
     }
 
-    pub(crate) fn references_typevar(
+    pub fn references_typevar(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -97,7 +97,7 @@ impl<'db> Type<'db> {
     ///
     /// TODO: Explore whether other type-variable visitors can safely inspect alias arguments,
     /// accounting for unused parameters and arguments erased by specialization.
-    pub(crate) fn references_typevar_through_aliases(
+    pub fn references_typevar_through_aliases(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -112,11 +112,7 @@ impl<'db> Type<'db> {
         })
     }
 
-    pub(crate) fn has_non_self_typevar(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-    ) -> bool {
+    pub fn has_non_self_typevar(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> bool {
         any_over_type(
             db,
             env,
@@ -126,7 +122,7 @@ impl<'db> Type<'db> {
         )
     }
 
-    pub(crate) fn has_typevar_or_typevar_instance(
+    pub fn has_typevar_or_typevar_instance(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -139,7 +135,7 @@ impl<'db> Type<'db> {
         })
     }
 
-    pub(crate) fn has_unspecialized_type_var(
+    pub fn has_unspecialized_type_var(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -151,15 +147,11 @@ impl<'db> Type<'db> {
         })
     }
 
-    pub(crate) fn has_provisional_marker(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-    ) -> bool {
+    pub fn has_provisional_marker(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> bool {
         any_over_type(db, env, self, false, Self::is_provisional_marker)
     }
 
-    pub(super) const fn is_provisional_marker(self) -> bool {
+    pub const fn is_provisional_marker(self) -> bool {
         matches!(
             self,
             Self::Dynamic(DynamicType::UnspecializedTypeVar | DynamicType::UnknownLambdaParameter)
@@ -203,7 +195,7 @@ impl<'db> Type<'db> {
 pub struct TypeVarInstance<'db> {
     /// The identity of this typevar
     #[returns(copy)]
-    pub(crate) identity: TypeVarIdentity<'db>,
+    pub identity: TypeVarIdentity<'db>,
 
     /// The upper bound or constraint on the type of this TypeVar, if any. Don't use this field
     /// directly; use the `bound_or_constraints` (or `upper_bound` and `constraints`) methods
@@ -213,7 +205,7 @@ pub struct TypeVarInstance<'db> {
 
     /// The explicitly specified variance of the TypeVar
     #[returns(copy)]
-    pub(super) explicit_variance: Option<TypeVarVariance>,
+    pub explicit_variance: Option<TypeVarVariance>,
 
     /// The default type for this TypeVar, if any. Don't use this field directly, use the
     /// `default_type` method instead (to evaluate any lazy default).
@@ -224,7 +216,7 @@ pub struct TypeVarInstance<'db> {
 // The Salsa heap is tracked separately.
 impl get_size2::GetSize for TypeVarInstance<'_> {}
 
-pub(super) fn walk_type_var_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_type_var_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     typevar: TypeVarInstance<'db>,
     visitor: &V,
@@ -267,7 +259,7 @@ pub(super) fn walk_type_var_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
 /// Evaluate and visit a type variable's bounds, constraints, and default.
 ///
 /// The caller must guard against recursive types.
-pub(super) fn walk_type_var_attributes<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_type_var_attributes<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     typevar: TypeVarInstance<'db>,
     visitor: &V,
@@ -283,7 +275,7 @@ pub(super) fn walk_type_var_attributes<'db, V: visitor::TypeVisitor<'db> + ?Size
 
 #[salsa::tracked]
 impl<'db> TypeVarInstance<'db> {
-    pub(crate) fn with_binding_context(
+    pub fn with_binding_context(
         self,
         db: &'db dyn Db,
         binding_context: Definition<'db>,
@@ -307,7 +299,7 @@ impl<'db> TypeVarInstance<'db> {
         )
     }
 
-    pub(super) fn with_identity(self, db: &'db dyn Db, identity: TypeVarIdentity<'db>) -> Self {
+    pub fn with_identity(self, db: &'db dyn Db, identity: TypeVarIdentity<'db>) -> Self {
         Self::new(
             db,
             identity,
@@ -317,11 +309,11 @@ impl<'db> TypeVarInstance<'db> {
         )
     }
 
-    pub(crate) fn name(self, db: &'db dyn Db) -> &'db Name {
+    pub fn name(self, db: &'db dyn Db) -> &'db Name {
         self.identity(db).name(db)
     }
 
-    pub(crate) fn definition(self, db: &'db dyn Db) -> Option<Definition<'db>> {
+    pub fn definition(self, db: &'db dyn Db) -> Option<Definition<'db>> {
         self.identity(db).definition(db)
     }
 
@@ -329,23 +321,19 @@ impl<'db> TypeVarInstance<'db> {
         self.identity(db).kind(db)
     }
 
-    pub(crate) fn is_self(self, db: &'db dyn Db) -> bool {
+    pub fn is_self(self, db: &'db dyn Db) -> bool {
         matches!(self.kind(db), TypeVarKind::TypingSelf { .. })
     }
 
-    pub(crate) fn is_paramspec(self, db: &'db dyn Db) -> bool {
+    pub fn is_paramspec(self, db: &'db dyn Db) -> bool {
         self.kind(db).is_paramspec()
     }
 
-    pub(crate) fn is_typevartuple(self, db: &'db dyn Db) -> bool {
+    pub fn is_typevartuple(self, db: &'db dyn Db) -> bool {
         self.kind(db).is_typevartuple()
     }
 
-    pub(crate) fn upper_bound(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-    ) -> Option<Type<'db>> {
+    pub fn upper_bound(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Option<Type<'db>> {
         if let Some(TypeVarBoundOrConstraints::UpperBound(ty)) = self.bound_or_constraints(db, env)
         {
             Some(ty)
@@ -355,7 +343,7 @@ impl<'db> TypeVarInstance<'db> {
     }
 
     /// A simple type variable has no bound, constraints, or default.
-    pub(super) fn is_simple(self, db: &'db dyn Db) -> bool {
+    pub fn is_simple(self, db: &'db dyn Db) -> bool {
         match self.kind(db) {
             TypeVarKind::LegacyTypeVar | TypeVarKind::Pep695TypeVar => {
                 self._bound_or_constraints(db).is_none() && self._default(db).is_none()
@@ -365,7 +353,7 @@ impl<'db> TypeVarInstance<'db> {
     }
 
     /// Returns whether this type variable has constraints without evaluating a lazy bound.
-    pub(super) fn is_constrained(self, db: &'db dyn Db) -> bool {
+    pub fn is_constrained(self, db: &'db dyn Db) -> bool {
         matches!(
             self._bound_or_constraints(db),
             Some(
@@ -376,7 +364,7 @@ impl<'db> TypeVarInstance<'db> {
         )
     }
 
-    pub(crate) fn constraints(
+    pub fn constraints(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -390,7 +378,7 @@ impl<'db> TypeVarInstance<'db> {
         }
     }
 
-    pub(crate) fn bound_or_constraints(
+    pub fn bound_or_constraints(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -408,11 +396,7 @@ impl<'db> TypeVarInstance<'db> {
         })
     }
 
-    pub(crate) fn default_type(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-    ) -> Option<Type<'db>> {
+    pub fn default_type(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Option<Type<'db>> {
         let visitor = TypeVarDefaultVisitor::new(None);
         self.default_type_impl(db, env, &visitor)
     }
@@ -892,16 +876,16 @@ impl<'db> TypeVarInstance<'db> {
 ///
 /// Inferability is determined by membership in a [`TypeVarSet`].
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub(crate) struct TypeVarNonce(u32);
+pub struct TypeVarNonce(u32);
 
 // This type does not have any heap storage.
 impl get_size2::GetSize for TypeVarNonce {}
 
 impl TypeVarNonce {
-    pub(crate) const NONE: Self = Self(0);
+    pub const NONE: Self = Self(0);
     const FIRST: Self = Self(1);
 
-    pub(crate) const fn value(self) -> u32 {
+    pub const fn value(self) -> u32 {
         self.0
     }
 
@@ -966,7 +950,7 @@ enum BindingOrigin<'db> {
 
 /// Generates fresh identities when a call repeats a generic context or calls it recursively.
 #[derive(Debug)]
-pub(crate) struct TypeVarNonceGenerator<'db> {
+pub struct TypeVarNonceGenerator<'db> {
     next: Cell<TypeVarNonce>,
     seen: RefCell<FxHashSet<GenericContext<'db>>>,
     call_site_scope: Option<ScopeId<'db>>,
@@ -979,7 +963,7 @@ impl Default for TypeVarNonceGenerator<'_> {
 }
 
 impl<'db> TypeVarNonceGenerator<'db> {
-    pub(crate) fn new(call_site_scope: Option<ScopeId<'db>>) -> Self {
+    pub fn new(call_site_scope: Option<ScopeId<'db>>) -> Self {
         Self {
             next: Cell::new(TypeVarNonce::FIRST),
             seen: RefCell::default(),
@@ -987,11 +971,7 @@ impl<'db> TypeVarNonceGenerator<'db> {
         }
     }
 
-    pub(crate) fn should_freshen(
-        &self,
-        db: &'db dyn Db,
-        generic_context: GenericContext<'db>,
-    ) -> bool {
+    pub fn should_freshen(&self, db: &'db dyn Db, generic_context: GenericContext<'db>) -> bool {
         // Only an unmerged context from an enclosing definition represents a recursive call.
         let matches_enclosing = self.call_site_scope.is_some_and(|scope| {
             let mut contexts = generic_context
@@ -1009,7 +989,7 @@ impl<'db> TypeVarNonceGenerator<'db> {
         matches_enclosing || !self.seen.borrow_mut().insert(generic_context)
     }
 
-    pub(crate) fn next(&self) -> TypeVarNonce {
+    pub fn next(&self) -> TypeVarNonce {
         let nonce = self.next.get();
         self.next.set(nonce.increment());
         nonce
@@ -1017,7 +997,7 @@ impl<'db> TypeVarNonceGenerator<'db> {
 }
 
 /// Returns a freshening delta if a binder would collide with an occurrence in `types`.
-pub(super) fn freshening_delta<'db>(
+pub fn freshening_delta<'db>(
     db: &'db dyn Db,
     types: impl IntoIterator<Item = Type<'db>>,
     generic_context: GenericContext<'db>,
@@ -1106,7 +1086,7 @@ pub struct BoundTypeVarInstance<'db> {
 impl get_size2::GetSize for BoundTypeVarInstance<'_> {}
 
 impl<'db> BoundTypeVarInstance<'db> {
-    pub(crate) fn new(
+    pub fn new(
         db: &'db dyn Db,
         typevar: TypeVarInstance<'db>,
         binding_context: BindingContext<'db>,
@@ -1122,21 +1102,21 @@ impl<'db> BoundTypeVarInstance<'db> {
         Self::new_internal(db, typevar, identity)
     }
 
-    pub(super) fn binding_context(self, db: &'db dyn Db) -> BindingContext<'db> {
+    pub fn binding_context(self, db: &'db dyn Db) -> BindingContext<'db> {
         self.identity(db).binding_context(db)
     }
 
-    pub(super) fn paramspec_attr(self, db: &'db dyn Db) -> Option<ParamSpecAttrKind> {
+    pub fn paramspec_attr(self, db: &'db dyn Db) -> Option<ParamSpecAttrKind> {
         self.identity(db).paramspec_attr
     }
 
-    pub(super) fn is_fresh(self, db: &'db dyn Db) -> bool {
+    pub fn is_fresh(self, db: &'db dyn Db) -> bool {
         let identity = self.identity(db);
         identity.freshness != TypeVarNonce::NONE
             || matches!(identity.origin, BindingOrigin::Captured(_))
     }
 
-    pub(super) fn with_typevar(self, db: &'db dyn Db, typevar: TypeVarInstance<'db>) -> Self {
+    pub fn with_typevar(self, db: &'db dyn Db, typevar: TypeVarInstance<'db>) -> Self {
         let identity = BoundTypeVarIdentity {
             identity: typevar.identity(db),
             ..self.identity(db)
@@ -1144,27 +1124,27 @@ impl<'db> BoundTypeVarInstance<'db> {
         Self::new_internal(db, typevar, identity)
     }
 
-    pub(crate) fn with_name_suffix(self, db: &'db dyn Db, suffix: &str) -> Self {
+    pub fn with_name_suffix(self, db: &'db dyn Db, suffix: &str) -> Self {
         self.with_typevar(db, self.typevar(db).with_name_suffix(db, suffix))
     }
 
     /// Get the identity of this bound typevar occurrence.
     ///
     /// The identity is preserved when materializing bounds and constraints.
-    pub(crate) fn identity(self, db: &'db dyn Db) -> BoundTypeVarIdentity<'db> {
+    pub fn identity(self, db: &'db dyn Db) -> BoundTypeVarIdentity<'db> {
         self.identity_inner(db)
     }
 
-    pub(crate) fn name(self, db: &'db dyn Db) -> &'db Name {
+    pub fn name(self, db: &'db dyn Db) -> &'db Name {
         self.typevar(db).name(db)
     }
 
-    pub(crate) fn kind(self, db: &'db dyn Db) -> TypeVarKind<'db> {
+    pub fn kind(self, db: &'db dyn Db) -> TypeVarKind<'db> {
         self.identity(db).kind(db)
     }
 
     /// The type argument to use when this parameter has an unknown value.
-    pub(super) fn unknown_value(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
+    pub fn unknown_value(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
         match self.kind(db) {
             TypeVarKind::LegacyTypeVarTuple | TypeVarKind::Pep695TypeVarTuple => {
                 Type::homogeneous_tuple(db, env, Type::unknown())
@@ -1176,7 +1156,7 @@ impl<'db> BoundTypeVarInstance<'db> {
         }
     }
 
-    pub(crate) fn domain(self, db: &'db dyn Db) -> TypeVarDomain {
+    pub fn domain(self, db: &'db dyn Db) -> TypeVarDomain {
         let identity = self.identity(db);
         let kind = identity.kind(db);
         if kind.is_paramspec() && identity.paramspec_attr.is_none() {
@@ -1188,17 +1168,17 @@ impl<'db> BoundTypeVarInstance<'db> {
         }
     }
 
-    pub(crate) fn is_paramspec(self, db: &'db dyn Db) -> bool {
+    pub fn is_paramspec(self, db: &'db dyn Db) -> bool {
         self.kind(db).is_paramspec()
     }
 
-    pub(crate) fn is_typevartuple(self, db: &'db dyn Db) -> bool {
+    pub fn is_typevartuple(self, db: &'db dyn Db) -> bool {
         self.kind(db).is_typevartuple()
     }
 
     /// Returns the bounds or constraints of this typevar. If the typevar is unbounded, returns
     /// `object` as its upper bound.
-    pub(crate) fn require_bound_or_constraints(
+    pub fn require_bound_or_constraints(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1209,7 +1189,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     }
 
     /// Whether every valid specialization of this variable is also valid for `other`.
-    pub(super) fn can_specialize_typevar(
+    pub fn can_specialize_typevar(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1246,7 +1226,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     ///
     /// It's the caller's responsibility to ensure that this method is only called on a `ParamSpec`
     /// type variable.
-    pub(crate) fn with_paramspec_attr(self, db: &'db dyn Db, kind: ParamSpecAttrKind) -> Self {
+    pub fn with_paramspec_attr(self, db: &'db dyn Db, kind: ParamSpecAttrKind) -> Self {
         debug_assert!(
             self.is_paramspec(db),
             "Expected a ParamSpec, got {:?}",
@@ -1286,7 +1266,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     ///
     /// It's the caller's responsibility to ensure that this method is only called on a `ParamSpec`
     /// type variable.
-    pub(crate) fn without_paramspec_attr(self, db: &'db dyn Db) -> Self {
+    pub fn without_paramspec_attr(self, db: &'db dyn Db) -> Self {
         debug_assert!(
             self.is_paramspec(db),
             "Expected a ParamSpec, got {:?}",
@@ -1309,13 +1289,13 @@ impl<'db> BoundTypeVarInstance<'db> {
 
     /// Returns whether two bound typevars represent the same occurrence, regardless of e.g.
     /// differences in their bounds or constraints due to materialization.
-    pub(crate) fn is_same_typevar_as(self, db: &'db dyn Db, other: Self) -> bool {
+    pub fn is_same_typevar_as(self, db: &'db dyn Db, other: Self) -> bool {
         self.identity(db) == other.identity(db)
     }
 
     /// Create a new PEP 695 type variable that can be used in signatures
     /// of synthetic generic functions.
-    pub(crate) fn synthetic(
+    pub fn synthetic(
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
         name: Name,
@@ -1347,7 +1327,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     ///
     /// The origin is separate from the upper bound so that specializing or materializing the
     /// bound does not change the source identity.
-    pub(crate) fn synthetic_self(
+    pub fn synthetic_self(
         db: &'db dyn Db,
         origin: SelfTypeVarOrigin<'db>,
         upper_bound: Type<'db>,
@@ -1395,7 +1375,7 @@ impl<'db> BoundTypeVarInstance<'db> {
 
     /// Returns an identical type variable with its `TypeVarBoundOrConstraints` mapped by the
     /// provided closure.
-    pub(crate) fn map_bound_or_constraints(
+    pub fn map_bound_or_constraints(
         self,
         db: &'db dyn Db,
         f: impl FnOnce(Option<TypeVarBoundOrConstraints<'db>>) -> Option<TypeVarBoundOrConstraints<'db>>,
@@ -1418,7 +1398,7 @@ impl<'db> BoundTypeVarInstance<'db> {
         self.with_typevar(db, typevar)
     }
 
-    pub(crate) fn variance_with_polarity(
+    pub fn variance_with_polarity(
         self,
         db: &'db dyn Db,
         polarity: TypeVarVariance,
@@ -1448,7 +1428,7 @@ impl<'db> BoundTypeVarInstance<'db> {
         self.variance_with_polarity(db, TypeVarVariance::Covariant)
     }
 
-    pub(super) fn apply_type_mapping_impl<'a>(
+    pub fn apply_type_mapping_impl<'a>(
         self,
         db: &'db dyn Db,
         type_mapping: &TypeMapping<'a, 'db>,
@@ -1596,7 +1576,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     /// valid conservative upper bound. A bound may recursively refer to its own generic class,
     /// either directly or through other bounds. Such a bound has no finite static top
     /// materialization, so recover from its cycle without applying an upper bound.
-    pub(super) fn top_materialized_upper_bound(self, db: &'db dyn Db) -> Option<Type<'db>> {
+    pub fn top_materialized_upper_bound(self, db: &'db dyn Db) -> Option<Type<'db>> {
         #[salsa::tracked(
             returns(copy),
             cycle_result=|_, _, _| None,
@@ -1623,7 +1603,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     }
 }
 
-pub(super) fn walk_bound_type_var_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_bound_type_var_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     bound_typevar: BoundTypeVarInstance<'db>,
     visitor: &V,
@@ -1654,7 +1634,7 @@ impl<'db> BoundTypeVarInstance<'db> {
     /// By using `U` in the generic class, it becomes bound, and so we have a
     /// `BoundTypeVarInstance`. As part of binding `U` we must also bind its default value
     /// (resulting in `T@C`).
-    pub(crate) fn default_type(self, db: &'db dyn Db) -> Option<Type<'db>> {
+    pub fn default_type(self, db: &'db dyn Db) -> Option<Type<'db>> {
         bound_typevar_default_type(db, self)
     }
 
@@ -1706,7 +1686,7 @@ impl<'db> BoundTypeVarInstance<'db> {
         Self::new_internal(db, typevar, identity)
     }
 
-    pub(super) fn to_instance(
+    pub fn to_instance(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1721,7 +1701,7 @@ impl<'db> BoundTypeVarInstance<'db> {
 
 /// The kind of element that can be assigned to a typevar.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, get_size2::GetSize)]
-pub(crate) enum TypeVarDomain {
+pub enum TypeVarDomain {
     /// "Plain" typevars and `ParamSpec` components (e.g. `P.args` and `P.kwargs`) are mapped to
     /// types
     Type,
@@ -1732,7 +1712,7 @@ pub(crate) enum TypeVarDomain {
 }
 
 impl TypeVarDomain {
-    pub(crate) fn bottom(self, db: &dyn Db) -> Type<'_> {
+    pub fn bottom(self, db: &dyn Db) -> Type<'_> {
         match self {
             TypeVarDomain::Type => Type::Never,
             TypeVarDomain::ParameterSignature => {
@@ -1743,7 +1723,7 @@ impl TypeVarDomain {
         }
     }
 
-    pub(crate) fn top(self, db: &dyn Db) -> Type<'_> {
+    pub fn top(self, db: &dyn Db) -> Type<'_> {
         match self {
             TypeVarDomain::Type => Type::object(),
             TypeVarDomain::ParameterSignature => {
@@ -1789,7 +1769,7 @@ pub enum TypeVarKind<'db> {
 }
 
 impl TypeVarKind<'_> {
-    pub(super) const fn is_pep695(self) -> bool {
+    pub const fn is_pep695(self) -> bool {
         match self {
             Self::Pep695TypeVar | Self::Pep695ParamSpec | Self::Pep695TypeVarTuple => true,
             Self::LegacyTypeVar
@@ -1800,11 +1780,11 @@ impl TypeVarKind<'_> {
         }
     }
 
-    pub(super) const fn is_paramspec(self) -> bool {
+    pub const fn is_paramspec(self) -> bool {
         matches!(self, Self::LegacyParamSpec | Self::Pep695ParamSpec)
     }
 
-    pub(super) const fn is_typevartuple(self) -> bool {
+    pub const fn is_typevartuple(self) -> bool {
         matches!(self, Self::LegacyTypeVarTuple | Self::Pep695TypeVarTuple)
     }
 }
@@ -1818,15 +1798,15 @@ impl TypeVarKind<'_> {
 pub struct TypeVarIdentity<'db> {
     /// The name of this TypeVar (e.g. `T`)
     #[returns(ref)]
-    pub(crate) name: Name,
+    pub name: Name,
 
     /// The type var's definition (None if synthesized)
     #[returns(copy)]
-    pub(crate) definition: Option<Definition<'db>>,
+    pub definition: Option<Definition<'db>>,
 
     /// The kind of typevar (PEP 695, Legacy, or TypingSelf)
     #[returns(copy)]
-    pub(crate) kind: TypeVarKind<'db>,
+    pub kind: TypeVarKind<'db>,
 }
 
 impl get_size2::GetSize for TypeVarIdentity<'_> {}
@@ -1920,7 +1900,7 @@ impl<'db> From<Definition<'db>> for BindingContext<'db> {
 }
 
 impl<'db> BindingContext<'db> {
-    pub(crate) fn definition(self) -> Option<Definition<'db>> {
+    pub fn definition(self) -> Option<Definition<'db>> {
         match self {
             BindingContext::Definition(definition) => Some(definition),
             BindingContext::Synthetic(_) => None,
@@ -1934,20 +1914,20 @@ impl<'db> BindingContext<'db> {
         }
     }
 
-    pub(super) fn name(self, db: &'db dyn Db) -> Option<String> {
+    pub fn name(self, db: &'db dyn Db) -> Option<String> {
         self.definition().and_then(|definition| definition.name(db))
     }
 }
 
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, get_size2::GetSize)]
-pub(crate) enum ParamSpecAttrKind {
+pub enum ParamSpecAttrKind {
     Args,
     Kwargs,
 }
 
 impl ParamSpecAttrKind {
     /// Returns the component represented by a `ParamSpec` attribute name.
-    pub(crate) fn from_name(name: &str) -> Option<Self> {
+    pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "args" => Some(Self::Args),
             "kwargs" => Some(Self::Kwargs),
@@ -1974,23 +1954,23 @@ impl std::fmt::Display for ParamSpecAttrKind {
 /// that identity.
 #[derive(Debug, Clone, Copy, Eq, Hash, PartialEq, get_size2::GetSize, salsa::SalsaValue)]
 pub struct BoundTypeVarIdentity<'db> {
-    pub(crate) identity: TypeVarIdentity<'db>,
+    pub identity: TypeVarIdentity<'db>,
     origin: BindingOrigin<'db>,
     /// If [`Some`], this indicates that this type variable is the `args` or `kwargs` component
     /// of a `ParamSpec` i.e., `P.args` or `P.kwargs`.
-    pub(super) paramspec_attr: Option<ParamSpecAttrKind>,
+    pub paramspec_attr: Option<ParamSpecAttrKind>,
     freshness: TypeVarNonce,
 }
 
 impl<'db> BoundTypeVarIdentity<'db> {
-    pub(super) fn binding_context(self, db: &'db dyn Db) -> BindingContext<'db> {
+    pub fn binding_context(self, db: &'db dyn Db) -> BindingContext<'db> {
         match self.origin {
             BindingOrigin::Original(context) => context,
             BindingOrigin::Captured(capture) => capture.context(db),
         }
     }
 
-    pub(super) fn shares_binding(self, other: Self) -> bool {
+    pub fn shares_binding(self, other: Self) -> bool {
         self.origin == other.origin && self.freshness == other.freshness
     }
 
@@ -2018,7 +1998,7 @@ impl<'db> BoundTypeVarIdentity<'db> {
 
     /// The identity of the binder, shared by a `ParamSpec` and its `args` and `kwargs`.
     /// Fresh occurrences of the same declaration keep distinct binder identities.
-    pub(super) fn binder(mut self) -> Self {
+    pub fn binder(mut self) -> Self {
         self.paramspec_attr = None;
         self
     }
@@ -2026,7 +2006,7 @@ impl<'db> BoundTypeVarIdentity<'db> {
 
 impl<'db> Type<'db> {
     /// Returns the free type variables in this type and whether any lazy attributes were skipped.
-    pub(super) fn free_typevars(
+    pub fn free_typevars(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -2146,7 +2126,7 @@ impl<'db> Type<'db> {
 /// bound instance encountered for each identity is retained. This lets a fresh generic-callable
 /// occurrence be inferable without making the surrounding source-level typevar inferable.
 #[derive(Clone, Copy, Debug, Hash, Eq, PartialEq, get_size2::GetSize, salsa::SalsaValue)]
-pub(crate) enum TypeVarSet<'db> {
+pub enum TypeVarSet<'db> {
     None,
     Some(TypeVarSetInner<'db>),
     /// Every bound typevar occurrence can acquire bounds in this relation.
@@ -2156,7 +2136,7 @@ pub(crate) enum TypeVarSet<'db> {
 impl<'db> TypeVarSet<'db> {
     /// Collects the binders of all the signatures in order. Interning each successive
     /// prefix would retain a quadratic number of entries for generic overloads.
-    pub(super) fn from_contexts(db: &'db dyn Db, contexts: &[GenericContext<'db>]) -> Self {
+    pub fn from_contexts(db: &'db dyn Db, contexts: &[GenericContext<'db>]) -> Self {
         match contexts {
             [] => Self::None,
             [context] => context.inferable_typevars(db),
@@ -2167,7 +2147,7 @@ impl<'db> TypeVarSet<'db> {
         }
     }
 
-    pub(crate) fn from_typevars(
+    pub fn from_typevars(
         db: &'db dyn Db,
         typevars: impl IntoIterator<Item = BoundTypeVarInstance<'db>>,
     ) -> Self {
@@ -2186,7 +2166,7 @@ impl<'db> TypeVarSet<'db> {
 }
 
 #[salsa::interned(debug, constructor=new_internal, heap_size=ruff_memory_usage::heap_size)]
-pub(crate) struct TypeVarSetInner<'db> {
+pub struct TypeVarSetInner<'db> {
     #[returns(ref)]
     typevars: FxOrderMap<BoundTypeVarIdentity<'db>, BoundTypeVarInstance<'db>>,
 }
@@ -2195,7 +2175,7 @@ pub(crate) struct TypeVarSetInner<'db> {
 impl get_size2::GetSize for TypeVarSetInner<'_> {}
 
 impl<'db> BoundTypeVarIdentity<'db> {
-    pub(crate) fn is_inferable(self, db: &'db dyn Db, inferable: TypeVarSet<'db>) -> bool {
+    pub fn is_inferable(self, db: &'db dyn Db, inferable: TypeVarSet<'db>) -> bool {
         match inferable {
             TypeVarSet::None => false,
             TypeVarSet::All => true,
@@ -2205,13 +2185,13 @@ impl<'db> BoundTypeVarIdentity<'db> {
 }
 
 impl<'db> BoundTypeVarInstance<'db> {
-    pub(crate) fn is_inferable(self, db: &'db dyn Db, inferable: TypeVarSet<'db>) -> bool {
+    pub fn is_inferable(self, db: &'db dyn Db, inferable: TypeVarSet<'db>) -> bool {
         inferable == TypeVarSet::All || self.identity(db).is_inferable(db, inferable)
     }
 }
 
 impl<'db> TypeVarSet<'db> {
-    pub(crate) fn merge(self, db: &'db dyn Db, other: Self) -> Self {
+    pub fn merge(self, db: &'db dyn Db, other: Self) -> Self {
         #[salsa::tracked(returns(copy), heap_size=ruff_memory_usage::heap_size)]
         fn merge_inner<'db>(
             db: &'db dyn Db,
@@ -2239,7 +2219,7 @@ impl<'db> TypeVarSet<'db> {
 
     /// Returns the variables explicitly selected for inference. An unrestricted relation
     /// can collect bounds on any variable without explicitly selecting any.
-    pub(super) fn explicit_typevars(self) -> Self {
+    pub fn explicit_typevars(self) -> Self {
         match self {
             Self::All => Self::None,
             typevars => typevars,
@@ -2248,10 +2228,7 @@ impl<'db> TypeVarSet<'db> {
 
     /// Iterates a finite set of type variables. Callers must resolve `All` against a finite
     /// set of variables before enumerating it.
-    pub(crate) fn iter(
-        self,
-        db: &'db dyn Db,
-    ) -> impl Iterator<Item = BoundTypeVarInstance<'db>> + 'db {
+    pub fn iter(self, db: &'db dyn Db) -> impl Iterator<Item = BoundTypeVarInstance<'db>> + 'db {
         match self {
             TypeVarSet::All => panic!("cannot enumerate an unrestricted set of type variables"),
             TypeVarSet::None => Either::Left(std::iter::empty()),
@@ -2359,7 +2336,7 @@ impl<'db> From<TypeVarBoundOrConstraints<'db>> for TypeVarBoundOrConstraintsEval
 #[salsa::interned(debug, heap_size=ruff_memory_usage::heap_size)]
 pub struct TypeVarConstraints<'db> {
     #[returns(ref)]
-    pub(super) elements: Box<[Type<'db>]>,
+    pub elements: Box<[Type<'db>]>,
 }
 
 impl get_size2::GetSize for TypeVarConstraints<'_> {}
@@ -2375,7 +2352,7 @@ fn walk_type_var_constraints<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
 }
 
 impl<'db> TypeVarConstraints<'db> {
-    pub(super) fn as_type(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
+    pub fn as_type(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
         UnionType::from_elements(db, env, self.elements(db))
     }
 
@@ -2383,12 +2360,7 @@ impl<'db> TypeVarConstraints<'db> {
     ///
     /// For example, `(int, str)` is a subset of `(int, str, bytes)`, but `(bool, str)` is not
     /// a subset of `(int, str)`: `bool` is a subtype of `int`, but is not equivalent to it.
-    pub(super) fn is_subset_of(
-        self,
-        db: &'db dyn Db,
-        env: &ProgramEnvironment<'db>,
-        other: Self,
-    ) -> bool {
+    pub fn is_subset_of(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>, other: Self) -> bool {
         self.elements(db).iter().all(|constraint| {
             other.elements(db).iter().any(|other_constraint| {
                 // Union types preserve element order, so `int | str` and `str | int` can
@@ -2416,11 +2388,7 @@ impl<'db> TypeVarConstraints<'db> {
         ))
     }
 
-    pub(super) fn map(
-        self,
-        db: &'db dyn Db,
-        transform_fn: impl FnMut(&Type<'db>) -> Type<'db>,
-    ) -> Self {
+    pub fn map(self, db: &'db dyn Db, transform_fn: impl FnMut(&Type<'db>) -> Type<'db>) -> Self {
         let mapped = self
             .elements(db)
             .iter()
@@ -2429,7 +2397,7 @@ impl<'db> TypeVarConstraints<'db> {
         TypeVarConstraints::new(db, mapped)
     }
 
-    pub(crate) fn map_with_boundness_and_qualifiers(
+    pub fn map_with_boundness_and_qualifiers(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -2557,7 +2525,7 @@ pub enum TypeVarBoundOrConstraints<'db> {
     Constraints(TypeVarConstraints<'db>),
 }
 
-pub(super) fn walk_type_var_bounds<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_type_var_bounds<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     bounds: TypeVarBoundOrConstraints<'db>,
     visitor: &V,
@@ -2619,7 +2587,7 @@ impl<'db> TypeVarBoundOrConstraints<'db> {
     /// constraints provides a conservative upper bound, but it loses precision. And for many use
     /// cases, it's more efficient to just map over the constraint types directly, rather than
     /// building a union out of them and mapping over that.
-    pub(crate) fn as_type(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
+    pub fn as_type(self, db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Type<'db> {
         match self {
             TypeVarBoundOrConstraints::UpperBound(bound) => bound,
             TypeVarBoundOrConstraints::Constraints(constraints) => constraints.as_type(db, env),
@@ -2628,9 +2596,9 @@ impl<'db> TypeVarBoundOrConstraints<'db> {
 }
 
 /// A [`CycleDetector`] that is used in `TypeVarInstance::default_type`.
-pub(crate) type TypeVarDefaultVisitor<'db> =
+pub type TypeVarDefaultVisitor<'db> =
     CycleDetector<'db, VisitTypeVarDefault, TypeVarInstance<'db>, Option<Type<'db>>, 6>;
-pub(crate) struct VisitTypeVarDefault;
+pub struct VisitTypeVarDefault;
 
 impl<'db> super::cyclic::HasIdentity<'db> for TypeVarInstance<'db> {
     type Id = Self;

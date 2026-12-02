@@ -137,21 +137,21 @@ fn visit_recursive_type_normalization<R>(
 ///
 /// This can be retrieved via `FunctionType::spans` or
 /// `Type::function_spans`.
-pub(crate) struct FunctionSpans {
+pub struct FunctionSpans {
     /// The span of the entire function "signature." This includes
     /// the name, parameter list and return type (if present).
-    pub(crate) signature: Span,
+    pub signature: Span,
     /// The span of the function name. i.e., `foo` in `def foo(): ...`.
-    pub(crate) name: Span,
+    pub name: Span,
     /// The span of the parameter list, including the opening and
     /// closing parentheses.
-    pub(crate) parameters: Span,
+    pub parameters: Span,
     /// The span of the annotated return type, if present.
-    pub(crate) return_type: Option<Span>,
+    pub return_type: Option<Span>,
     /// A span that starts at the beginning of the first decorator (if any),
     /// and ends at the end of the function signature (either the last parameter,
     /// or the return type if present).
-    pub(crate) decorators_and_header: Span,
+    pub decorators_and_header: Span,
 }
 
 bitflags! {
@@ -179,7 +179,7 @@ bitflags! {
 impl get_size2::GetSize for FunctionDecorators {}
 
 impl FunctionDecorators {
-    pub(super) fn from_decorator_type(db: &dyn Db, decorator_type: Type) -> Self {
+    pub fn from_decorator_type(db: &dyn Db, decorator_type: Type) -> Self {
         match decorator_type {
             Type::FunctionLiteral(function) => match function.known(db) {
                 Some(KnownFunction::NoTypeCheck) => FunctionDecorators::NO_TYPE_CHECK,
@@ -237,7 +237,7 @@ pub struct DataclassTransformerParams<'db> {
 impl get_size2::GetSize for DataclassTransformerParams<'_> {}
 
 impl<'db> DataclassTransformerParams<'db> {
-    pub(super) fn recursive_type_normalized_impl(
+    pub fn recursive_type_normalized_impl(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -252,12 +252,12 @@ impl<'db> DataclassTransformerParams<'db> {
 }
 
 /// Whether a function should implicitly be treated as a staticmethod based on its name.
-pub(crate) fn is_implicit_staticmethod(function_name: &str) -> bool {
+pub fn is_implicit_staticmethod(function_name: &str) -> bool {
     matches!(function_name, "__new__")
 }
 
 /// Whether a function should implicitly be treated as a classmethod based on its name.
-pub(crate) fn is_implicit_classmethod(function_name: &str) -> bool {
+pub fn is_implicit_classmethod(function_name: &str) -> bool {
     matches!(function_name, "__init_subclass__" | "__class_getitem__")
 }
 
@@ -282,28 +282,28 @@ pub struct OverloadLiteral<'db> {
 
     /// Is this a function that we special-case somehow? If so, which one?
     #[returns(copy)]
-    pub(crate) known: Option<KnownFunction>,
+    pub known: Option<KnownFunction>,
 
     /// The scope that's created by the function, in which the function body is evaluated.
     #[returns(copy)]
-    pub(crate) body_scope: ScopeId<'db>,
+    pub body_scope: ScopeId<'db>,
 
     /// A set of special decorators that were applied to this function
     #[returns(copy)]
-    pub(crate) decorators: FunctionDecorators,
+    pub decorators: FunctionDecorators,
 
     /// If `Some` then contains the `@warnings.deprecated`
     #[returns(copy)]
-    pub(crate) deprecated: Option<DeprecatedInstance<'db>>,
+    pub deprecated: Option<DeprecatedInstance<'db>>,
 
     /// The arguments to `dataclass_transformer`, if this function was annotated
     /// with `@dataclass_transformer(...)`.
     #[returns(copy)]
-    pub(crate) dataclass_transformer_params: Option<DataclassTransformerParams<'db>>,
+    pub dataclass_transformer_params: Option<DataclassTransformerParams<'db>>,
 
     /// Whether this overload or implementation has an explicit return annotation.
     #[returns(copy)]
-    pub(crate) has_explicit_return_annotation: bool,
+    pub has_explicit_return_annotation: bool,
 }
 
 // The Salsa heap is tracked separately.
@@ -311,11 +311,7 @@ impl get_size2::GetSize for OverloadLiteral<'_> {}
 
 #[salsa::tracked]
 impl<'db> OverloadLiteral<'db> {
-    pub(super) fn with_deprecated(
-        self,
-        db: &'db dyn Db,
-        deprecated: DeprecatedInstance<'db>,
-    ) -> Self {
+    pub fn with_deprecated(self, db: &'db dyn Db, deprecated: DeprecatedInstance<'db>) -> Self {
         Self::new(
             db,
             self.name(db),
@@ -351,7 +347,7 @@ impl<'db> OverloadLiteral<'db> {
         self.body_scope(db).file(db)
     }
 
-    pub(crate) fn python_file(self, db: &'db dyn Db) -> PythonFile<'db> {
+    pub fn python_file(self, db: &'db dyn Db) -> PythonFile<'db> {
         self.body_scope(db).python_file(db)
     }
 
@@ -359,11 +355,11 @@ impl<'db> OverloadLiteral<'db> {
         self.body_scope(db).program_file(db)
     }
 
-    pub(crate) fn has_known_decorator(self, db: &dyn Db, decorator: FunctionDecorators) -> bool {
+    pub fn has_known_decorator(self, db: &dyn Db, decorator: FunctionDecorators) -> bool {
         self.decorators(db).contains(decorator)
     }
 
-    pub(crate) fn is_overload(self, db: &dyn Db) -> bool {
+    pub fn is_overload(self, db: &dyn Db) -> bool {
         self.has_known_decorator(db, FunctionDecorators::OVERLOAD)
     }
 
@@ -388,11 +384,11 @@ impl<'db> OverloadLiteral<'db> {
     }
 
     /// Returns true if this overload has an implicit `self` or `cls` receiver parameter.
-    pub(crate) fn has_implicit_receiver(self, db: &'db dyn Db) -> bool {
+    pub fn has_implicit_receiver(self, db: &'db dyn Db) -> bool {
         self.body_scope(db).is_method_scope(db) && !self.is_staticmethod(db)
     }
 
-    pub(crate) fn node<'ast>(
+    pub fn node<'ast>(
         self,
         db: &dyn Db,
         file: File,
@@ -436,11 +432,7 @@ impl<'db> OverloadLiteral<'db> {
 
     /// Iterate through the decorators on this function, returning the span of the first one
     /// that matches the given [`KnownFunction`].
-    pub(super) fn find_known_decorator_span(
-        self,
-        db: &'db dyn Db,
-        needle: KnownFunction,
-    ) -> Option<Span> {
+    pub fn find_known_decorator_span(self, db: &'db dyn Db, needle: KnownFunction) -> Option<Span> {
         self.find_decorator_span(db, |ty| {
             ty.as_function_literal()
                 .is_some_and(|f| f.is_known(db, needle))
@@ -448,7 +440,7 @@ impl<'db> OverloadLiteral<'db> {
     }
 
     /// Returns the [`FileRange`] of the function's name.
-    pub(crate) fn focus_range(self, db: &dyn Db, module: &ParsedModuleRef) -> FileRange {
+    pub fn focus_range(self, db: &dyn Db, module: &ParsedModuleRef) -> FileRange {
         FileRange::new(
             self.file(db),
             self.body_scope(db)
@@ -567,7 +559,7 @@ impl<'db> OverloadLiteral<'db> {
     /// calling query is not in the same file as this function is defined in, then this will create
     /// a cross-module dependency directly on the full AST which will lead to cache
     /// over-invalidation.
-    pub(crate) fn signature(self, db: &'db dyn Db) -> Signature<'db> {
+    pub fn signature(self, db: &'db dyn Db) -> Signature<'db> {
         let scope = self.body_scope(db);
         let program_file = scope.program_file(db);
         let python_file = program_file.python_file(db);
@@ -595,7 +587,7 @@ impl<'db> OverloadLiteral<'db> {
     }
 
     /// Returns the effective signatures of this overload after applying decorators.
-    pub(crate) fn decorated_signatures(
+    pub fn decorated_signatures(
         self,
         db: &'db dyn Db,
     ) -> impl Iterator<Item = Signature<'db>> + Clone + 'db {
@@ -615,7 +607,7 @@ impl<'db> OverloadLiteral<'db> {
         cycle_initial=|_, _, _, _| Signature::bottom(),
         heap_size=ruff_memory_usage::heap_size,
     )]
-    pub(super) fn public_overload_signature(self, db: &'db dyn Db) -> Signature<'db> {
+    pub fn public_overload_signature(self, db: &'db dyn Db) -> Signature<'db> {
         self.raw_signature(db, ReturnCallableTypeVarScope::Public)
     }
 
@@ -630,7 +622,7 @@ impl<'db> OverloadLiteral<'db> {
     /// calling query is not in the same file as this function is defined in, then this will create
     /// a cross-module dependency directly on the full AST which will lead to cache
     /// over-invalidation.
-    pub(super) fn raw_signature(
+    pub fn raw_signature(
         self,
         db: &'db dyn Db,
         return_callable_typevar_scope: ReturnCallableTypeVarScope,
@@ -817,11 +809,7 @@ impl<'db> OverloadLiteral<'db> {
         raw_signature
     }
 
-    pub(crate) fn parameter_span(
-        self,
-        db: &'db dyn Db,
-        parameter_index: Option<usize>,
-    ) -> (Span, Span) {
+    pub fn parameter_span(self, db: &'db dyn Db, parameter_index: Option<usize>) -> (Span, Span) {
         let file = self.file(db);
         let span = Span::from(file);
         let module = parsed_module(db, self.python_file(db)).load(db);
@@ -840,7 +828,7 @@ impl<'db> OverloadLiteral<'db> {
         (name_span, parameter_span)
     }
 
-    pub(crate) fn spans(self, db: &'db dyn Db) -> FunctionSpans {
+    pub fn spans(self, db: &'db dyn Db) -> FunctionSpans {
         let file = self.file(db);
         let span = Span::from(file);
         let module = parsed_module(db, self.python_file(db)).load(db);
@@ -865,14 +853,14 @@ impl<'db> OverloadLiteral<'db> {
 /// distinct typevars.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, get_size2::GetSize, salsa::SalsaValue)]
 pub struct FunctionLiteral<'db> {
-    pub(crate) last_definition: OverloadLiteral<'db>,
+    pub last_definition: OverloadLiteral<'db>,
     overloaded: bool,
     last_definition_is_classmethod: bool,
     last_definition_is_staticmethod: bool,
 }
 
 impl<'db> FunctionLiteral<'db> {
-    pub(super) fn new(
+    pub fn new(
         db: &'db dyn Db,
         last_definition: OverloadLiteral<'db>,
         index: &SemanticIndex<'db>,
@@ -894,7 +882,7 @@ impl<'db> FunctionLiteral<'db> {
     }
 
     /// Ignore previous overloads when applying decorators to an individual definition.
-    pub(super) const fn without_overloads(self) -> Self {
+    pub const fn without_overloads(self) -> Self {
         Self {
             overloaded: false,
             ..self
@@ -902,7 +890,7 @@ impl<'db> FunctionLiteral<'db> {
     }
 
     /// Preserve the overload set and last-definition identity while updating decorator metadata.
-    pub(super) fn with_last_definition_metadata(
+    pub fn with_last_definition_metadata(
         self,
         db: &'db dyn Db,
         decorated: OverloadLiteral<'db>,
@@ -1027,7 +1015,7 @@ impl<'db> FunctionLiteral<'db> {
         (overloads.as_ref(), *implementation)
     }
 
-    pub(super) fn has_separate_implementation(self, db: &'db dyn Db) -> bool {
+    pub fn has_separate_implementation(self, db: &'db dyn Db) -> bool {
         self.overloaded && !self.last_definition.is_overload(db)
     }
 
@@ -1192,7 +1180,7 @@ impl<'db> FunctionLiteral<'db> {
 /// a cross-module dependency directly on the full AST which will lead to cache
 /// over-invalidation. Cross-module callers should use the tracked
 /// [`FunctionType::last_definition_raw_signature`] query instead.
-pub(super) fn same_module_uncached_raw_signature<'db>(
+pub fn same_module_uncached_raw_signature<'db>(
     db: &'db dyn Db,
     function: FunctionType<'db>,
     return_callable_typevar_scope: ReturnCallableTypeVarScope,
@@ -1204,7 +1192,7 @@ pub(super) fn same_module_uncached_raw_signature<'db>(
 
 /// Indicates whether a method is explicitly or implicitly abstract.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, get_size2::GetSize)]
-pub(super) enum AbstractMethodKind {
+pub enum AbstractMethodKind {
     /// The method is explicitly marked as abstract using `@abstractmethod`.
     Explicit,
     /// The method is implicitly abstract due to being in a `Protocol` class without an
@@ -1216,11 +1204,11 @@ pub(super) enum AbstractMethodKind {
 }
 
 impl AbstractMethodKind {
-    pub(super) const fn is_explicit(self) -> bool {
+    pub const fn is_explicit(self) -> bool {
         matches!(self, AbstractMethodKind::Explicit)
     }
 
-    pub(super) const fn is_implicit_due_to_stub_body(self) -> bool {
+    pub const fn is_implicit_due_to_stub_body(self) -> bool {
         matches!(self, AbstractMethodKind::ImplicitDueToStubBody)
     }
 }
@@ -1272,7 +1260,7 @@ impl<'db> UpdatedFunctionSignatures<'db> {
 #[salsa::interned(debug, constructor=new_internal, heap_size=ruff_memory_usage::heap_size)]
 pub struct FunctionType<'db> {
     #[returns(copy)]
-    pub(crate) literal: FunctionLiteral<'db>,
+    pub literal: FunctionLiteral<'db>,
 
     #[returns(ref)]
     updated_signatures: Option<Box<UpdatedFunctionSignatures<'db>>>,
@@ -1289,7 +1277,7 @@ pub struct FunctionType<'db> {
 // The Salsa heap is tracked separately.
 impl get_size2::GetSize for FunctionType<'_> {}
 
-pub(super) fn walk_function_type<'db, V: super::visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_function_type<'db, V: super::visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     function: FunctionType<'db>,
     visitor: &V,
@@ -1311,7 +1299,7 @@ pub(super) fn walk_function_type<'db, V: super::visitor::TypeVisitor<'db> + ?Siz
 
 #[salsa::tracked]
 impl<'db> FunctionType<'db> {
-    pub(crate) fn new(
+    pub fn new(
         db: &'db dyn Db,
         literal: FunctionLiteral<'db>,
         updated_signatures: Option<Box<UpdatedFunctionSignatures<'db>>>,
@@ -1319,7 +1307,7 @@ impl<'db> FunctionType<'db> {
         Self::new_internal(db, literal, updated_signatures, None)
     }
 
-    pub(super) fn underlying_function(self, db: &'db dyn Db) -> Self {
+    pub fn underlying_function(self, db: &'db dyn Db) -> Self {
         if self.is_classmethod(db) || self.is_staticmethod(db) {
             self.with_descriptor_kind(db, CallableTypeKind::FunctionLike)
         } else {
@@ -1327,7 +1315,7 @@ impl<'db> FunctionType<'db> {
         }
     }
 
-    pub(super) fn with_descriptor_kind(self, db: &'db dyn Db, kind: CallableTypeKind) -> Self {
+    pub fn with_descriptor_kind(self, db: &'db dyn Db, kind: CallableTypeKind) -> Self {
         // Keep the original representation when wrapping and unwrapping returns to
         // the declaration's kind, so the same function retains a single identity.
         let declared = Self::new_internal(db, self.literal(db), self.updated_signatures(db), None);
@@ -1342,11 +1330,11 @@ impl<'db> FunctionType<'db> {
         )
     }
 
-    pub(super) fn without_updated_signatures(self, db: &'db dyn Db) -> Self {
+    pub fn without_updated_signatures(self, db: &'db dyn Db) -> Self {
         Self::new_internal(db, self.literal(db), None, self.descriptor_kind(db))
     }
 
-    pub(super) fn updated_signature(self, db: &'db dyn Db) -> Option<&'db CallableSignature<'db>> {
+    pub fn updated_signature(self, db: &'db dyn Db) -> Option<&'db CallableSignature<'db>> {
         self.updated_signatures(db)
             .as_deref()
             .and_then(|updated| updated.signature.as_ref())
@@ -1375,7 +1363,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Return all effective implementation callables, falling back to the raw implementation.
-    pub(super) fn implementation_callables(self, db: &'db dyn Db) -> Cow<'db, [CallableType<'db>]> {
+    pub fn implementation_callables(self, db: &'db dyn Db) -> Cow<'db, [CallableType<'db>]> {
         self.updated_implementation_callables(db).map_or_else(
             || {
                 Cow::Owned(vec![CallableType::single(
@@ -1388,7 +1376,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Retain decorated implementation callables without changing the caller-visible overloads.
-    pub(super) fn with_implementation_callables(
+    pub fn with_implementation_callables(
         self,
         db: &'db dyn Db,
         implementation_callables: Box<[CallableType<'db>]>,
@@ -1405,7 +1393,7 @@ impl<'db> FunctionType<'db> {
         )
     }
 
-    pub(crate) fn with_inherited_generic_context(
+    pub fn with_inherited_generic_context(
         self,
         db: &'db dyn Db,
         inherited_generic_context: GenericContext<'db>,
@@ -1416,7 +1404,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Transforms the public overloads and any separate implementation signatures.
-    pub(super) fn map_signatures(
+    pub fn map_signatures(
         self,
         db: &'db dyn Db,
         mut map: impl FnMut(&CallableSignature<'db>) -> CallableSignature<'db>,
@@ -1450,7 +1438,7 @@ impl<'db> FunctionType<'db> {
         )
     }
 
-    pub(crate) fn apply_type_mapping_impl<'a>(
+    pub fn apply_type_mapping_impl<'a>(
         self,
         db: &'db dyn Db,
         type_mapping: &TypeMapping<'a, 'db>,
@@ -1550,7 +1538,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Default dataclass parameters when this function is used as a decorator or decorator factory.
-    pub(super) fn dataclass_params(self, db: &'db dyn Db) -> Option<DataclassParams<'db>> {
+    pub fn dataclass_params(self, db: &'db dyn Db) -> Option<DataclassParams<'db>> {
         // Ideally, either the implementation, or exactly one of the overloads
         // of the function can have the dataclass_transform decorator applied.
         // However, we do not yet enforce this, and in the case of multiple
@@ -1564,7 +1552,7 @@ impl<'db> FunctionType<'db> {
         Some(DataclassParams::new(db, flags, params.field_specifiers(db)))
     }
 
-    pub(crate) fn with_dataclass_transformer_params(
+    pub fn with_dataclass_transformer_params(
         self,
         db: &'db dyn Db,
         params: DataclassTransformerParams<'db>,
@@ -1586,11 +1574,7 @@ impl<'db> FunctionType<'db> {
         )
     }
 
-    pub(crate) fn with_deprecated(
-        self,
-        db: &'db dyn Db,
-        deprecated: DeprecatedInstance<'db>,
-    ) -> Self {
+    pub fn with_deprecated(self, db: &'db dyn Db, deprecated: DeprecatedInstance<'db>) -> Self {
         // A decorator only applies to the specific overload that it is attached to, not to all
         // previous overloads.
         let literal = self.literal(db);
@@ -1607,20 +1591,20 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Returns the [`File`] in which this function is defined.
-    pub(crate) fn file(self, db: &'db dyn Db) -> File {
+    pub fn file(self, db: &'db dyn Db) -> File {
         self.literal(db).last_definition.file(db)
     }
 
-    pub(crate) fn python_file(self, db: &'db dyn Db) -> PythonFile<'db> {
+    pub fn python_file(self, db: &'db dyn Db) -> PythonFile<'db> {
         self.literal(db).last_definition.python_file(db)
     }
 
-    pub(crate) fn program_file(self, db: &'db dyn Db) -> ProgramFile<'db> {
+    pub fn program_file(self, db: &'db dyn Db) -> ProgramFile<'db> {
         self.literal(db).last_definition.program_file(db)
     }
 
     /// Returns the AST node for this function.
-    pub(super) fn node<'ast>(
+    pub fn node<'ast>(
         self,
         db: &dyn Db,
         file: File,
@@ -1629,15 +1613,15 @@ impl<'db> FunctionType<'db> {
         self.literal(db).last_definition.node(db, file, module)
     }
 
-    pub(crate) fn name(self, db: &'db dyn Db) -> &'db ast::name::Name {
+    pub fn name(self, db: &'db dyn Db) -> &'db ast::name::Name {
         self.literal(db).name(db)
     }
 
-    pub(crate) fn known(self, db: &'db dyn Db) -> Option<KnownFunction> {
+    pub fn known(self, db: &'db dyn Db) -> Option<KnownFunction> {
         self.literal(db).known(db)
     }
 
-    pub(crate) fn is_known(self, db: &'db dyn Db, known_function: KnownFunction) -> bool {
+    pub fn is_known(self, db: &'db dyn Db, known_function: KnownFunction) -> bool {
         self.known(db) == Some(known_function)
     }
 
@@ -1646,16 +1630,12 @@ impl<'db> FunctionType<'db> {
     /// Some decorators are expected to appear on every overload; others are expected to appear
     /// only the implementation or first overload. This method does not check either of those
     /// conditions.
-    pub(crate) fn has_known_decorator(
-        self,
-        db: &'db dyn Db,
-        decorator: FunctionDecorators,
-    ) -> bool {
+    pub fn has_known_decorator(self, db: &'db dyn Db, decorator: FunctionDecorators) -> bool {
         self.literal(db).has_known_decorator(db, decorator)
     }
 
     /// Whether this function acts as a classmethod after any descriptor override.
-    pub(crate) fn is_classmethod(self, db: &'db dyn Db) -> bool {
+    pub fn is_classmethod(self, db: &'db dyn Db) -> bool {
         self.descriptor_kind(db).map_or_else(
             || self.literal(db).is_classmethod(db),
             |kind| kind == CallableTypeKind::ClassMethodLike,
@@ -1663,7 +1643,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Whether this function acts as a staticmethod after any descriptor override.
-    pub(crate) fn is_staticmethod(self, db: &'db dyn Db) -> bool {
+    pub fn is_staticmethod(self, db: &'db dyn Db) -> bool {
         self.descriptor_kind(db).map_or_else(
             || self.has_staticmethod_declaration(db),
             |kind| kind == CallableTypeKind::StaticMethodLike,
@@ -1672,22 +1652,19 @@ impl<'db> FunctionType<'db> {
 
     /// Whether this function was declared as a staticmethod, even if descriptor access has
     /// already exposed the ordinary function. Diagnostics can still use its declaration kind.
-    pub(super) fn has_staticmethod_declaration(self, db: &'db dyn Db) -> bool {
+    pub fn has_staticmethod_declaration(self, db: &'db dyn Db) -> bool {
         self.literal(db).is_staticmethod(db)
     }
 
     /// Returns true if this function has an implicit `self` or `cls` receiver parameter.
-    pub(crate) fn has_implicit_receiver(self, db: &'db dyn Db) -> bool {
+    pub fn has_implicit_receiver(self, db: &'db dyn Db) -> bool {
         self.literal(db).last_definition.has_implicit_receiver(db)
     }
 
     /// If the implementation of this function is deprecated, returns the `@warnings.deprecated`.
     ///
     /// Checking if an overload is deprecated requires deeper call analysis.
-    pub(crate) fn implementation_deprecated(
-        self,
-        db: &'db dyn Db,
-    ) -> Option<DeprecatedInstance<'db>> {
+    pub fn implementation_deprecated(self, db: &'db dyn Db) -> Option<DeprecatedInstance<'db>> {
         self.literal(db).implementation_deprecated(db)
     }
 
@@ -1699,23 +1676,23 @@ impl<'db> FunctionType<'db> {
     /// calling query is not in the same file as this function is defined in, then this will create
     /// a cross-module dependency directly on the full AST which will lead to cache
     /// over-invalidation.
-    pub(crate) fn definition(self, db: &'db dyn Db) -> Definition<'db> {
+    pub fn definition(self, db: &'db dyn Db) -> Definition<'db> {
         self.literal(db).definition(db)
     }
 
     /// Returns `true` if this function's last definition uses the same place as `other`.
-    pub(crate) fn has_same_place_as(self, db: &'db dyn Db, other: FunctionType<'db>) -> bool {
+    pub fn has_same_place_as(self, db: &'db dyn Db, other: FunctionType<'db>) -> bool {
         self.last_definition(db).place(db) == other.last_definition(db).place(db)
     }
 
     /// Returns the [`Definition`] for the last overload or implementation in this function.
-    pub(crate) fn last_definition(self, db: &'db dyn Db) -> Definition<'db> {
+    pub fn last_definition(self, db: &'db dyn Db) -> Definition<'db> {
         self.literal(db).last_definition.definition(db)
     }
 
     /// Returns `true` if this function includes `definition` as one of its overload signatures or
     /// implementation.
-    pub(crate) fn contains_definition(self, db: &'db dyn Db, definition: Definition<'db>) -> bool {
+    pub fn contains_definition(self, db: &'db dyn Db, definition: Definition<'db>) -> bool {
         self.iter_overloads_and_implementation(db)
             .any(|overload| overload.definition(db) == definition)
     }
@@ -1743,11 +1720,7 @@ impl<'db> FunctionType<'db> {
     ///
     /// An example of a good use case is to improve
     /// a diagnostic.
-    pub(crate) fn parameter_span(
-        self,
-        db: &'db dyn Db,
-        parameter_index: Option<usize>,
-    ) -> (Span, Span) {
+    pub fn parameter_span(self, db: &'db dyn Db, parameter_index: Option<usize>) -> (Span, Span) {
         self.literal(db).parameter_span(db, parameter_index)
     }
 
@@ -1764,12 +1737,12 @@ impl<'db> FunctionType<'db> {
     ///
     /// An example of a good use case is to improve
     /// a diagnostic.
-    pub(crate) fn spans(self, db: &'db dyn Db) -> FunctionSpans {
+    pub fn spans(self, db: &'db dyn Db) -> FunctionSpans {
         self.literal(db).spans(db)
     }
 
     /// Returns `true` if this function has a trivial body.
-    pub(crate) fn has_trivial_body(self, db: &'db dyn Db) -> bool {
+    pub fn has_trivial_body(self, db: &'db dyn Db) -> bool {
         self.literal(db).has_trivial_body(db)
     }
 
@@ -1784,14 +1757,14 @@ impl<'db> FunctionType<'db> {
     /// def replace(cls) -> object:
     ///     return object()
     /// ```
-    pub(crate) fn has_explicit_return_annotation(self, db: &'db dyn Db) -> bool {
+    pub fn has_explicit_return_annotation(self, db: &'db dyn Db) -> bool {
         self.iter_overloads_and_implementation(db)
             .any(|overload| overload.has_explicit_return_annotation(db))
     }
 
     /// Returns all of the overload signatures and the implementation definition, if any, of this
     /// function. The overload signatures will be in source order.
-    pub(crate) fn overloads_and_implementation(
+    pub fn overloads_and_implementation(
         self,
         db: &'db dyn Db,
     ) -> (&'db [OverloadLiteral<'db>], Option<OverloadLiteral<'db>>) {
@@ -1800,14 +1773,14 @@ impl<'db> FunctionType<'db> {
 
     /// Returns an iterator of all of the definitions of this function, including both overload
     /// signatures and any implementation, all in source order.
-    pub(crate) fn iter_overloads_and_implementation(
+    pub fn iter_overloads_and_implementation(
         self,
         db: &'db dyn Db,
     ) -> impl DoubleEndedIterator<Item = OverloadLiteral<'db>> + 'db {
         self.literal(db).iter_overloads_and_implementation(db)
     }
 
-    pub(crate) fn first_overload_or_implementation(self, db: &'db dyn Db) -> OverloadLiteral<'db> {
+    pub fn first_overload_or_implementation(self, db: &'db dyn Db) -> OverloadLiteral<'db> {
         self.iter_overloads_and_implementation(db)
             .next()
             .expect("A function must have at least one overload/implementation")
@@ -1817,7 +1790,7 @@ impl<'db> FunctionType<'db> {
     ///
     /// This is the signature as seen by external callers, possibly modified by decorators and/or
     /// overloaded.
-    pub(crate) fn signature(self, db: &'db dyn Db) -> &'db CallableSignature<'db> {
+    pub fn signature(self, db: &'db dyn Db) -> &'db CallableSignature<'db> {
         self.updated_signature(db)
             .unwrap_or_else(|| self.literal_signature(db))
     }
@@ -1830,7 +1803,7 @@ impl<'db> FunctionType<'db> {
     /// places where this is explicitly needed. This will make signatures more consistent with
     /// the type inferred for calls to these functions (see also corresponding TODOs in
     /// `return_type_inference.md`).
-    pub(super) fn signature_with_inferred_return_type(
+    pub fn signature_with_inferred_return_type(
         self,
         db: &'db dyn Db,
     ) -> Cow<'db, CallableSignature<'db>> {
@@ -2049,7 +2022,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Refer to this signature's equation, including recursive `TypeOf` references to itself.
-    pub(crate) fn variance_of(
+    pub fn variance_of(
         self,
         db: &'db dyn Db,
         typevar: BoundTypeVarIdentity<'db>,
@@ -2064,7 +2037,7 @@ impl<'db> FunctionType<'db> {
         cycle_initial=|_, _, _, _, _| VarianceTerm::BIVARIANT,
         heap_size=ruff_memory_usage::heap_size,
     )]
-    pub(in crate::types) fn variance_equation(
+    pub fn variance_equation(
         self,
         db: &'db dyn Db,
         typevar: BoundTypeVarIdentity<'db>,
@@ -2087,7 +2060,7 @@ impl<'db> FunctionType<'db> {
         cycle_initial=|_, _, _, _|Signature::bottom(),
         heap_size=ruff_memory_usage::heap_size,
     )]
-    pub(crate) fn last_definition_signature(self, db: &'db dyn Db) -> Signature<'db> {
+    pub fn last_definition_signature(self, db: &'db dyn Db) -> Signature<'db> {
         let literal = self.literal(db);
         if literal.has_separate_implementation(db) {
             self.updated_implementation_signature(db)
@@ -2108,7 +2081,7 @@ impl<'db> FunctionType<'db> {
         cycle_initial=|_, _, _, _, _|Signature::bottom(),
         heap_size=ruff_memory_usage::heap_size,
     )]
-    pub(super) fn last_definition_raw_signature(
+    pub fn last_definition_raw_signature(
         self,
         db: &'db dyn Db,
         return_callable_typevar_scope: ReturnCallableTypeVarScope,
@@ -2118,7 +2091,7 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Return the kind for this function when it is converted into a [`CallableType`].
-    pub(crate) fn callable_type_kind(self, db: &'db dyn Db) -> CallableTypeKind {
+    pub fn callable_type_kind(self, db: &'db dyn Db) -> CallableTypeKind {
         if let Some(kind) = self.descriptor_kind(db) {
             return kind;
         }
@@ -2132,7 +2105,7 @@ impl<'db> FunctionType<'db> {
         }
     }
 
-    pub(super) fn runtime_class(self, db: &'db dyn Db) -> KnownClass {
+    pub fn runtime_class(self, db: &'db dyn Db) -> KnownClass {
         match self.callable_type_kind(db) {
             CallableTypeKind::ClassMethodLike => KnownClass::Classmethod,
             CallableTypeKind::StaticMethodLike => KnownClass::Staticmethod,
@@ -2141,11 +2114,11 @@ impl<'db> FunctionType<'db> {
     }
 
     /// Convert the `FunctionType` into a [`CallableType`].
-    pub(crate) fn into_callable_type(self, db: &'db dyn Db) -> CallableType<'db> {
+    pub fn into_callable_type(self, db: &'db dyn Db) -> CallableType<'db> {
         CallableType::new(db, self.signature(db), self.callable_type_kind(db))
     }
 
-    pub(crate) fn into_bound_method_type(
+    pub fn into_bound_method_type(
         self,
         db: &'db dyn Db,
         self_instance: Type<'db>,
@@ -2153,7 +2126,7 @@ impl<'db> FunctionType<'db> {
         BoundMethodType::new(db, self, self_instance)
     }
 
-    pub(crate) fn find_legacy_typevars_impl(
+    pub fn find_legacy_typevars_impl(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -2167,7 +2140,7 @@ impl<'db> FunctionType<'db> {
         }
     }
 
-    pub(crate) fn recursive_type_normalized_impl(
+    pub fn recursive_type_normalized_impl(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -2225,7 +2198,7 @@ impl<'db> FunctionType<'db> {
         )
     }
 
-    pub(super) fn as_abstract_method(
+    pub fn as_abstract_method(
         self,
         db: &'db dyn Db,
         enclosing_class: ClassType<'db>,
@@ -2235,7 +2208,7 @@ impl<'db> FunctionType<'db> {
 }
 
 impl<'c, 'db> TypeRelationChecker<'_, 'c, 'db> {
-    pub(super) fn check_function_pair(
+    pub fn check_function_pair(
         &self,
         db: &'db dyn Db,
         source: FunctionType<'db>,
@@ -2251,7 +2224,7 @@ impl<'c, 'db> TypeRelationChecker<'_, 'c, 'db> {
 }
 
 /// Returns `true` if the function body is stub-like, ignoring a leading docstring.
-pub(crate) fn function_has_stub_body(node: &ast::StmtFunctionDef) -> bool {
+pub fn function_has_stub_body(node: &ast::StmtFunctionDef) -> bool {
     let suite = ast::helpers::body_without_leading_docstring(&node.body);
 
     suite.iter().all(|stmt| match stmt {
@@ -2269,7 +2242,7 @@ pub(crate) fn function_has_stub_body(node: &ast::StmtFunctionDef) -> bool {
 ///
 /// In all cases, we allow a docstring as the first statement in the function body;
 /// the analysis is only done on the remaining statements if the first is a docstring.
-pub(super) fn function_body_kind<'db>(
+pub fn function_body_kind<'db>(
     db: &'db dyn Db,
     env: &ProgramEnvironment<'db>,
     node: &ast::StmtFunctionDef,
@@ -2309,7 +2282,7 @@ pub(super) fn function_body_kind<'db>(
 
 /// Classification of function body kinds.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub(super) enum FunctionBodyKind {
+pub enum FunctionBodyKind {
     /// The function body only consists of `...`, `pass`, and/or a docstring.
     Stub,
     /// The function body consists of a single `raise NotImplementedError` statement,
@@ -2482,7 +2455,7 @@ impl KnownFunction {
         }
     }
 
-    pub(crate) fn try_from_definition_and_name<'db>(
+    pub fn try_from_definition_and_name<'db>(
         db: &'db dyn Db,
         definition: Definition<'db>,
         name: &str,
@@ -2583,7 +2556,7 @@ impl KnownFunction {
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Self::Field | Self::AttrsField => "field",
             _ => self.into(),
@@ -2592,7 +2565,7 @@ impl KnownFunction {
 }
 
 /// Emit a `revealed-type` diagnostic for a `reveal_type(...)` call.
-pub(super) fn report_revealed_type<'db>(
+pub fn report_revealed_type<'db>(
     context: &InferContext<'db, '_>,
     revealed_type: Type<'db>,
     argument_node: impl Ranged,
@@ -2611,7 +2584,7 @@ pub(super) fn report_revealed_type<'db>(
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub mod tests {
     use strum::IntoEnumIterator;
 
     use super::*;

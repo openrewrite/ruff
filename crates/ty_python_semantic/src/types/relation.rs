@@ -46,11 +46,11 @@ macro_rules! try_constraint {
         }
     };
 }
-pub(super) use try_constraint;
+pub(crate) use try_constraint;
 
 /// A non-exhaustive enumeration of relations that can exist between types.
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
-pub(crate) enum TypeRelation {
+pub enum TypeRelation {
     /// The "subtyping" relation.
     ///
     /// A [fully static] type `B` is a subtype of a fully static type `A` if and only if
@@ -188,11 +188,11 @@ pub(crate) enum TypeRelation {
 }
 
 impl TypeRelation {
-    pub(crate) const fn is_assignability(self) -> bool {
+    pub const fn is_assignability(self) -> bool {
         matches!(self, TypeRelation::Assignability)
     }
 
-    pub(crate) const fn is_subtyping(self) -> bool {
+    pub const fn is_subtyping(self) -> bool {
         matches!(self, TypeRelation::Subtyping)
     }
 
@@ -203,7 +203,7 @@ impl TypeRelation {
         }
     }
 
-    pub(super) const fn description(self) -> &'static str {
+    pub const fn description(self) -> &'static str {
         match self {
             TypeRelation::Assignability => "assignable to",
             _ => "a subtype of",
@@ -213,7 +213,7 @@ impl TypeRelation {
 
 /// Controls how comparisons involving type variables are evaluated.
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
-pub(crate) enum TypeVarEvaluation {
+pub enum TypeVarEvaluation {
     /// Check immediately whether the relation holds for all or any valid specializations,
     /// depending on whether the type variable is inferable.
     Eager,
@@ -247,7 +247,7 @@ pub(crate) enum TypeVarEvaluation {
 }
 
 impl TypeVarEvaluation {
-    pub(super) const fn is_lazy(self) -> bool {
+    pub const fn is_lazy(self) -> bool {
         matches!(
             self,
             Self::Lazy | Self::LazyWithEagerBounds | Self::LazyForSolver
@@ -259,7 +259,7 @@ impl<'db> UnionType<'db> {
     /// For `U ≤ T | A`, only the part of `U` outside `Top[A]` needs to be included in `T`.
     /// Subtracting the top materialization excludes every materialization of a gradual `A`.
     /// An empty remainder supplies no inference evidence and preserves `T`'s default.
-    pub(super) fn residual_typevar_lower_bound(
+    pub fn residual_typevar_lower_bound(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -485,7 +485,7 @@ impl<'db> Type<'db> {
     /// Return true if this type is a subtype of type `target`.
     ///
     /// See [`TypeRelation::Subtyping`] for more details.
-    pub(crate) fn is_subtype_of(
+    pub fn is_subtype_of(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -496,7 +496,7 @@ impl<'db> Type<'db> {
             .is_always_satisfied(db, env, TypeVarSet::None)
     }
 
-    pub(super) fn when_subtype_of<'c>(
+    pub fn when_subtype_of<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -514,7 +514,7 @@ impl<'db> Type<'db> {
         )
     }
 
-    pub(super) fn when_constraint_set_subtype_of<'c>(
+    pub fn when_constraint_set_subtype_of<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -552,7 +552,7 @@ impl<'db> Type<'db> {
     }
 
     /// Checks whether the assignability constraints for this pair hold for every specialization.
-    pub(super) fn is_assignable_to_via_constraints(
+    pub fn is_assignable_to_via_constraints(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -563,7 +563,7 @@ impl<'db> Type<'db> {
     }
 
     /// Whether an attribute accepts every value of `value_ty` through ordinary assignment.
-    pub(super) fn is_attribute_writable_with(
+    pub fn is_attribute_writable_with(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -592,7 +592,7 @@ impl<'db> Type<'db> {
     ///
     /// This is a separate method so that we can skip this expensive check when diagnostics
     /// are suppressed.
-    pub(crate) fn assignability_error_context(
+    pub fn assignability_error_context(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -609,7 +609,7 @@ impl<'db> Type<'db> {
     ///
     /// This is a separate method so that we can skip this expensive check when diagnostics
     /// are suppressed.
-    pub(crate) fn pure_redundancy_error_context(
+    pub fn pure_redundancy_error_context(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -659,7 +659,7 @@ impl<'db> Type<'db> {
     }
 
     /// Return true if this type is assignable to type `target` using constraint-set typevar rules.
-    pub(crate) fn is_constraint_set_assignable_to(
+    pub fn is_constraint_set_assignable_to(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -678,7 +678,7 @@ impl<'db> Type<'db> {
 
     /// Return true if this type is a subtype of `target` for every specialization of the type
     /// variables in either type.
-    pub(super) fn is_constraint_set_subtype_of(
+    pub fn is_constraint_set_subtype_of(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -703,7 +703,7 @@ impl<'db> Type<'db> {
         is_constraint_set_subtype_of_impl(db, TypePair::new(db, env.program(db), self, target))
     }
 
-    pub(super) fn when_assignable_to<'c>(
+    pub fn when_assignable_to<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -721,7 +721,7 @@ impl<'db> Type<'db> {
         )
     }
 
-    pub(super) fn when_assignable_to_owned(
+    pub fn when_assignable_to_owned(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -801,7 +801,7 @@ impl<'db> Type<'db> {
 
     /// Returns `true` if assignability is known to be unconditionally satisfied before
     /// constructing the relation checker.
-    pub(super) fn is_trivially_assignable_to(self, db: &'db dyn Db, target: Type<'db>) -> bool {
+    pub fn is_trivially_assignable_to(self, db: &'db dyn Db, target: Type<'db>) -> bool {
         if self.materialized_divergent_fallback().is_none() && self == target {
             return true;
         }
@@ -832,7 +832,7 @@ impl<'db> Type<'db> {
     ///
     /// Recursive relations are evaluated coinductively: a cycle is provisionally satisfied until
     /// another part of the relation produces a contradiction.
-    pub(super) fn when_constraint_set_assignable_to_owned(
+    pub fn when_constraint_set_assignable_to_owned(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -857,7 +857,7 @@ impl<'db> Type<'db> {
         )
     }
 
-    pub(super) fn when_constraint_set_assignable_to_owned_with_evaluation(
+    pub fn when_constraint_set_assignable_to_owned_with_evaluation(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -964,7 +964,7 @@ impl<'db> Type<'db> {
     }
 
     /// Keep construction failures separate from exact assignability answers.
-    pub(super) fn inference_relation(
+    pub fn inference_relation(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1028,7 +1028,7 @@ impl<'db> Type<'db> {
             .map(Cow::Borrowed)
     }
 
-    pub(super) fn when_constraint_set_assignable_to<'c>(
+    pub fn when_constraint_set_assignable_to<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1051,7 +1051,7 @@ impl<'db> Type<'db> {
     /// Return `true` if it would be redundant to add `self` to a union that already contains `other`.
     ///
     /// See [`TypeRelation::Redundancy`] for more details.
-    pub(super) fn is_redundant_with(
+    pub fn is_redundant_with(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1083,7 +1083,7 @@ impl<'db> Type<'db> {
     ///
     /// Unlike [`Self::is_redundant_with`], this does not apply shortcuts intended for simplifying
     /// unions.
-    pub(crate) fn is_pure_redundant_with(
+    pub fn is_pure_redundant_with(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1106,7 +1106,7 @@ impl<'db> Type<'db> {
         .is_always_satisfied(db, &env, TypeVarSet::None)
     }
 
-    pub(super) fn has_relation_to<'c>(
+    pub fn has_relation_to<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1172,7 +1172,7 @@ impl<'db> Type<'db> {
     /// > &mdash; [Summary of type relations]
     ///
     /// [equivalent to]: https://typing.python.org/en/latest/spec/glossary.html#term-equivalent
-    pub(crate) fn is_equivalent_to(
+    pub fn is_equivalent_to(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1212,7 +1212,7 @@ impl<'db> Type<'db> {
         }
     }
 
-    pub(crate) fn is_equivalent_to_with_materialization_visitor(
+    pub fn is_equivalent_to_with_materialization_visitor(
         self,
         db: &'db dyn Db,
         other: Type<'db>,
@@ -1229,7 +1229,7 @@ impl<'db> Type<'db> {
         .is_always_satisfied(db, materialization_visitor.env, TypeVarSet::None)
     }
 
-    pub(crate) fn when_equivalent_to<'c>(
+    pub fn when_equivalent_to<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1247,7 +1247,7 @@ impl<'db> Type<'db> {
         )
     }
 
-    pub(super) fn when_constraint_set_equivalent_to_owned(
+    pub fn when_constraint_set_equivalent_to_owned(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1292,7 +1292,7 @@ impl<'db> Type<'db> {
         ))
     }
 
-    pub(super) fn is_constraint_set_equivalent_to(
+    pub fn is_constraint_set_equivalent_to(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1348,7 +1348,7 @@ impl<'db> Type<'db> {
     ///
     /// This function aims to have no false positives, but might return wrong
     /// `false` answers in some cases.
-    pub(crate) fn is_disjoint_from(
+    pub fn is_disjoint_from(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1359,7 +1359,7 @@ impl<'db> Type<'db> {
             .is_always_satisfied(db, env, TypeVarSet::None)
     }
 
-    pub(crate) fn when_disjoint_from<'c>(
+    pub fn when_disjoint_from<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1387,7 +1387,7 @@ impl<'db> Type<'db> {
     }
 
     /// Re-run a successful disjointness check with diagnostic context collection enabled.
-    pub(crate) fn disjointness_error_context(
+    pub fn disjointness_error_context(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1414,7 +1414,7 @@ impl<'db> Type<'db> {
     /// Checks whether `self` is disjoint from `other`, while being more accepting of false
     /// negatives. Use this when you want to _quickly_ check whether two types are _definitely_
     /// disjoint, typically for engaging a fast path in some algorithm.
-    pub(crate) fn when_trivially_disjoint_from<'c>(
+    pub fn when_trivially_disjoint_from<'c>(
         self,
         db: &'db dyn Db,
         env: &ProgramEnvironment<'db>,
@@ -1462,7 +1462,7 @@ type TypedDictUnionCache<'db, 'c> = FxHashMap<
 >;
 
 /// Results shared within a relation check.
-pub(crate) struct HasRelationToVisitor<'db, 'c> {
+pub struct HasRelationToVisitor<'db, 'c> {
     pairs: TypePairVisitor<'db, 'c>,
     /// Recursive schemas often compare a source against the same union many times.
     /// Keep the last reusable union per source and mode to bound memory when targets vary.
@@ -1505,7 +1505,7 @@ impl<'db> HasIdentity<'db>
 }
 
 impl<'db, 'c> HasRelationToVisitor<'db, 'c> {
-    pub(crate) fn default(constraints: &'c ConstraintSetBuilder<'db>) -> Self {
+    pub fn default(constraints: &'c ConstraintSetBuilder<'db>) -> Self {
         Self {
             pairs: TypePairVisitor::new(ConstraintSet::always(constraints)),
             typed_dict_unions: RefCell::default(),
@@ -1514,25 +1514,25 @@ impl<'db, 'c> HasRelationToVisitor<'db, 'c> {
 }
 
 /// A [`PairVisitor`] that is used in `is_disjoint_from` methods.
-pub(crate) type IsDisjointVisitor<'db, 'c> = PairVisitor<'db, IsDisjoint, ConstraintSet<'db, 'c>>;
+pub type IsDisjointVisitor<'db, 'c> = PairVisitor<'db, IsDisjoint, ConstraintSet<'db, 'c>>;
 
 #[derive(Debug)]
-pub(crate) struct IsDisjoint;
+pub struct IsDisjoint;
 
 impl<'db, 'c> IsDisjointVisitor<'db, 'c> {
-    pub(crate) fn default(constraints: &'c ConstraintSetBuilder<'db>) -> Self {
+    pub fn default(constraints: &'c ConstraintSetBuilder<'db>) -> Self {
         IsDisjointVisitor::new(ConstraintSet::never(constraints))
     }
 }
 
 #[derive(Clone)]
-pub(super) struct TypeRelationChecker<'a, 'c, 'db> {
-    pub(super) env: &'a ProgramEnvironment<'db>,
-    pub(super) constraints: Construction<'a, 'c, 'db>,
-    pub(super) inferable: TypeVarSet<'db>,
-    pub(super) relation: TypeRelation,
-    pub(super) typevar_evaluation: TypeVarEvaluation,
-    pub(super) provenance: ConstraintProvenance,
+pub struct TypeRelationChecker<'a, 'c, 'db> {
+    pub env: &'a ProgramEnvironment<'db>,
+    pub constraints: Construction<'a, 'c, 'db>,
+    pub inferable: TypeVarSet<'db>,
+    pub relation: TypeRelation,
+    pub typevar_evaluation: TypeVarEvaluation,
+    pub provenance: ConstraintProvenance,
     context_tree: Option<ErrorContextTree<'db>>,
     perform_expensive_checks: bool,
 
@@ -1544,14 +1544,14 @@ pub(super) struct TypeRelationChecker<'a, 'c, 'db> {
     // any other more "low-level" method.
     relation_visitor: &'a HasRelationToVisitor<'db, 'c>,
     disjointness_visitor: &'a IsDisjointVisitor<'db, 'c>,
-    pub(super) signature_relation_visitor: &'a SignatureRelationVisitor<'db>,
-    pub(super) materialization_visitor: &'a ApplyTypeMappingVisitor<'a, 'db>,
+    pub signature_relation_visitor: &'a SignatureRelationVisitor<'db>,
+    pub materialization_visitor: &'a ApplyTypeMappingVisitor<'a, 'db>,
 }
 
 impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     /// Create a relation checker that eagerly evaluates type variables.
     #[expect(clippy::too_many_arguments)]
-    pub(super) fn new(
+    pub fn new(
         env: &'a ProgramEnvironment<'db>,
         relation: TypeRelation,
         constraints: Construction<'a, 'c, 'db>,
@@ -1577,7 +1577,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn subtyping(
+    pub fn subtyping(
         env: &'a ProgramEnvironment<'db>,
         constraints: Construction<'a, 'c, 'db>,
         inferable: TypeVarSet<'db>,
@@ -1598,7 +1598,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         )
     }
 
-    pub(super) fn constraint_set_assignability(
+    pub fn constraint_set_assignability(
         env: &'a ProgramEnvironment<'db>,
         constraints: Construction<'a, 'c, 'db>,
         inferable: TypeVarSet<'db>,
@@ -1622,7 +1622,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn constraint_set_assignability_with_context(
+    pub fn constraint_set_assignability_with_context(
         env: &'a ProgramEnvironment<'db>,
         constraints: Construction<'a, 'c, 'db>,
         inferable: TypeVarSet<'db>,
@@ -1645,7 +1645,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn assignability_with_context(
+    pub fn assignability_with_context(
         env: &'a ProgramEnvironment<'db>,
         constraints: Construction<'a, 'c, 'db>,
         relation_visitor: &'a HasRelationToVisitor<'db, 'c>,
@@ -1669,18 +1669,18 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn with_inferable_typevars(&self, inferable: TypeVarSet<'db>) -> Self {
+    pub fn with_inferable_typevars(&self, inferable: TypeVarSet<'db>) -> Self {
         Self {
             inferable,
             ..self.clone()
         }
     }
 
-    pub(super) fn collects(&self, db: &'db dyn Db, typevar: BoundTypeVarInstance<'db>) -> bool {
+    pub fn collects(&self, db: &'db dyn Db, typevar: BoundTypeVarInstance<'db>) -> bool {
         self.typevar_evaluation.is_lazy() && typevar.is_inferable(db, self.inferable)
     }
 
-    pub(super) fn try_is_never_satisfied(
+    pub fn try_is_never_satisfied(
         &self,
         db: &'db dyn Db,
         set: ConstraintSet<'db, 'c>,
@@ -1688,7 +1688,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         set.try_is_never_satisfied(db, self.env, self.inferable, self.constraints.budget)
     }
 
-    pub(super) fn try_is_always_satisfied(
+    pub fn try_is_always_satisfied(
         &self,
         db: &'db dyn Db,
         set: ConstraintSet<'db, 'c>,
@@ -1697,7 +1697,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     }
 
     /// Checks class subtyping without discarding the active recursive relation state.
-    pub(super) fn is_class_subtype(
+    pub fn is_class_subtype(
         &self,
         db: &'db dyn Db,
         source: ClassType<'db>,
@@ -1743,7 +1743,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         self.check_declared_typevar_bounds(db, source, bound_typevar, inferred)
     }
 
-    pub(super) fn check_declared_typevar_bounds(
+    pub fn check_declared_typevar_bounds(
         &self,
         db: &'db dyn Db,
         source: Type<'db>,
@@ -1777,7 +1777,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         inferred
     }
 
-    pub(super) const fn is_eager_assignability(&self) -> bool {
+    pub const fn is_eager_assignability(&self) -> bool {
         self.relation.is_assignability()
             && matches!(self.typevar_evaluation, TypeVarEvaluation::Eager)
     }
@@ -2317,20 +2317,20 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     }
 
     /// Return the collected error context, or an empty tree if collection was disabled.
-    pub(super) fn into_error_context(self) -> ErrorContextTree<'db> {
+    pub fn into_error_context(self) -> ErrorContextTree<'db> {
         self.context_tree
             .unwrap_or_else(|| ErrorContextTree::new(self.relation))
     }
 
-    pub(super) fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
+    pub fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
         ConstraintSet::from_bool(self.constraints.builder, condition)
     }
 
-    pub(super) fn always(&self) -> ConstraintSet<'db, 'c> {
+    pub fn always(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::always(self.constraints.builder)
     }
 
-    pub(super) fn never(&self) -> ConstraintSet<'db, 'c> {
+    pub fn never(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::never(self.constraints.builder)
     }
 
@@ -2346,7 +2346,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     }
 
     /// Return true if error context collection is currently enabled.
-    pub(super) fn is_context_collection_enabled(&self) -> bool {
+    pub fn is_context_collection_enabled(&self) -> bool {
         self.report_context().is_some()
     }
 
@@ -2354,7 +2354,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     /// typically use [`push`][ErrorContextTree::push] to add additional information to the error
     /// context. Returns `None` if error context collection is disabled, allowing you to skip
     /// expensive checks.
-    pub(super) fn report_context(&self) -> Option<&ErrorContextTree<'db>> {
+    pub fn report_context(&self) -> Option<&ErrorContextTree<'db>> {
         self.context_tree
             .as_ref()
             .filter(|context| context.is_enabled())
@@ -2364,7 +2364,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     ///
     /// Note: we may eventually not need this method once we properly retain error
     /// context everywhere.
-    pub(super) fn without_context_collection<R>(&self, f: impl FnOnce() -> R) -> R {
+    pub fn without_context_collection<R>(&self, f: impl FnOnce() -> R) -> R {
         let Some(context_tree) = &self.context_tree else {
             return f();
         };
@@ -2613,7 +2613,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     }
 
     /// Return a constraint set indicating the conditions under which `self.relation` holds between `source` and `target`.
-    pub(super) fn check_type_pair(
+    pub fn check_type_pair(
         &self,
         db: &'db dyn Db,
         source: Type<'db>,
@@ -3873,7 +3873,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
             })
     }
 
-    pub(super) fn check_property_instance_pair(
+    pub fn check_property_instance_pair(
         &self,
         db: &'db dyn Db,
         source: PropertyInstanceType<'db>,
@@ -3906,7 +3906,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         })
     }
 
-    pub(super) fn as_equivalence_checker(&self) -> EquivalenceChecker<'_, 'c, 'db> {
+    pub fn as_equivalence_checker(&self) -> EquivalenceChecker<'_, 'c, 'db> {
         EquivalenceChecker {
             env: self.env,
             constraints: self.constraints,
@@ -3921,7 +3921,7 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn as_disjointness_checker(&self) -> DisjointnessChecker<'_, 'c, 'db> {
+    pub fn as_disjointness_checker(&self) -> DisjointnessChecker<'_, 'c, 'db> {
         DisjointnessChecker {
             env: self.env,
             constraints: self.constraints,
@@ -3955,10 +3955,10 @@ impl<'a, 'c, 'db> TypeRelationChecker<'a, 'c, 'db> {
     }
 }
 
-pub(super) struct EquivalenceChecker<'a, 'c, 'db> {
+pub struct EquivalenceChecker<'a, 'c, 'db> {
     inferable: TypeVarSet<'db>,
     env: &'a ProgramEnvironment<'db>,
-    pub(super) constraints: Construction<'a, 'c, 'db>,
+    pub constraints: Construction<'a, 'c, 'db>,
     provenance: ConstraintProvenance,
     perform_expensive_checks: bool,
     typevar_evaluation: TypeVarEvaluation,
@@ -3996,19 +3996,19 @@ impl<'c, 'db> EquivalenceChecker<'_, 'c, 'db> {
         }
     }
 
-    pub(super) fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
+    pub fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
         ConstraintSet::from_bool(self.constraints.builder, condition)
     }
 
-    pub(super) fn always(&self) -> ConstraintSet<'db, 'c> {
+    pub fn always(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::always(self.constraints.builder)
     }
 
-    pub(super) fn never(&self) -> ConstraintSet<'db, 'c> {
+    pub fn never(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::never(self.constraints.builder)
     }
 
-    pub(super) fn check_type_pair(
+    pub fn check_type_pair(
         &self,
         db: &'db dyn Db,
         left: Type<'db>,
@@ -4030,10 +4030,10 @@ impl<'c, 'db> EquivalenceChecker<'_, 'c, 'db> {
     }
 }
 
-pub(super) struct DisjointnessChecker<'a, 'c, 'db> {
-    pub(super) env: &'a ProgramEnvironment<'db>,
-    pub(super) constraints: Construction<'a, 'c, 'db>,
-    pub(super) inferable: TypeVarSet<'db>,
+pub struct DisjointnessChecker<'a, 'c, 'db> {
+    pub env: &'a ProgramEnvironment<'db>,
+    pub constraints: Construction<'a, 'c, 'db>,
+    pub inferable: TypeVarSet<'db>,
     context_tree: Option<ErrorContextTree<'db>>,
     provenance: ConstraintProvenance,
     perform_expensive_checks: bool,
@@ -4051,7 +4051,7 @@ pub(super) struct DisjointnessChecker<'a, 'c, 'db> {
 }
 
 impl<'a, 'c, 'db> DisjointnessChecker<'a, 'c, 'db> {
-    pub(super) fn new(
+    pub fn new(
         env: &'a ProgramEnvironment<'db>,
         constraints: Construction<'a, 'c, 'db>,
         inferable: TypeVarSet<'db>,
@@ -4074,10 +4074,7 @@ impl<'a, 'c, 'db> DisjointnessChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn as_relation_checker(
-        &self,
-        relation: TypeRelation,
-    ) -> TypeRelationChecker<'_, 'c, 'db> {
+    pub fn as_relation_checker(&self, relation: TypeRelation) -> TypeRelationChecker<'_, 'c, 'db> {
         TypeRelationChecker {
             env: self.env,
             relation,
@@ -4094,14 +4091,14 @@ impl<'a, 'c, 'db> DisjointnessChecker<'a, 'c, 'db> {
         }
     }
 
-    pub(super) fn report_context(&self) -> Option<&ErrorContextTree<'db>> {
+    pub fn report_context(&self) -> Option<&ErrorContextTree<'db>> {
         self.context_tree
             .as_ref()
             .filter(|context| context.is_enabled())
     }
 
     /// Retain a failed subtyping or assignability check that proves disjointness.
-    pub(super) fn check_relation_with_context(
+    pub fn check_relation_with_context(
         &self,
         db: &'db dyn Db,
         mut checker: TypeRelationChecker<'_, 'c, 'db>,
@@ -4207,15 +4204,15 @@ impl<'a, 'c, 'db> DisjointnessChecker<'a, 'c, 'db> {
             })
     }
 
-    pub(super) fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
+    pub fn when(&self, condition: bool) -> ConstraintSet<'db, 'c> {
         ConstraintSet::from_bool(self.constraints.builder, condition)
     }
 
-    pub(super) fn always(&self) -> ConstraintSet<'db, 'c> {
+    pub fn always(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::always(self.constraints.builder)
     }
 
-    pub(super) fn never(&self) -> ConstraintSet<'db, 'c> {
+    pub fn never(&self) -> ConstraintSet<'db, 'c> {
         ConstraintSet::never(self.constraints.builder)
     }
 
@@ -4262,7 +4259,7 @@ impl<'a, 'c, 'db> DisjointnessChecker<'a, 'c, 'db> {
         })
     }
 
-    pub(super) fn check_type_pair(
+    pub fn check_type_pair(
         &self,
         db: &'db dyn Db,
         left: Type<'db>,

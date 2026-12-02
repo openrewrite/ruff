@@ -33,7 +33,7 @@ impl<'db> Type<'db> {
     /// Returns whether expanding aliases, unions, and intersections can return to the same alias
     /// without entering another type. For example, `type A = int | A` is invalid, but
     /// `type A = int | list[A]` is a valid recursive alias.
-    pub(super) fn has_unguarded_alias_cycle(self, db: &'db dyn Db) -> bool {
+    pub fn has_unguarded_alias_cycle(self, db: &'db dyn Db) -> bool {
         AliasCycleSummary::from_type(db, self, None).cycle.is_some()
     }
 }
@@ -41,7 +41,7 @@ impl<'db> Type<'db> {
 /// An alias's cycles and the type variables exposed outside containers and other enclosing types.
 /// Only arguments substituted for these variables can introduce an unguarded cycle.
 #[derive(Clone, Debug, Default, PartialEq, Eq, salsa::SalsaValue, get_size2::GetSize)]
-pub(super) struct AliasCycleSummary<'db> {
+pub struct AliasCycleSummary<'db> {
     /// The divergent marker or unbound reference that closes an unguarded cycle.
     cycle: Option<Type<'db>>,
     typevars: Box<[BoundTypeVarInstance<'db>]>,
@@ -49,11 +49,7 @@ pub(super) struct AliasCycleSummary<'db> {
 
 impl<'db> AliasCycleSummary<'db> {
     /// Inspect a body without specializing it; `scope` resolves variables in an open graph body.
-    pub(super) fn from_type(
-        db: &'db dyn Db,
-        ty: Type<'db>,
-        scope: Option<RecursiveType<'db>>,
-    ) -> Self {
+    pub fn from_type(db: &'db dyn Db, ty: Type<'db>, scope: Option<RecursiveType<'db>>) -> Self {
         let mut typevars = FxOrderSet::default();
         let cycle = Self::collect(db, ty, &mut typevars, scope);
         Self {
@@ -200,11 +196,11 @@ pub struct PEP695TypeAliasType<'db> {
     definition: Definition<'db>,
 
     #[returns(copy)]
-    pub(super) specialization: Option<Specialization<'db>>,
+    pub specialization: Option<Specialization<'db>>,
 
     /// Keeps recursive references stable while their alias body is materialized lazily.
     #[returns(copy)]
-    pub(super) materialization_kind: Option<MaterializationKind>,
+    pub materialization_kind: Option<MaterializationKind>,
 }
 
 // The Salsa heap is tracked separately.
@@ -221,7 +217,7 @@ fn walk_pep_695_type_alias<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
 #[salsa::tracked]
 impl<'db> PEP695TypeAliasType<'db> {
     /// The alias at its declaration, without specialization or pending materialization.
-    pub(super) fn unspecialized(self, db: &'db dyn Db) -> Self {
+    pub fn unspecialized(self, db: &'db dyn Db) -> Self {
         if self.specialization(db).is_none() && self.materialization_kind(db).is_none() {
             return self;
         }
@@ -253,7 +249,7 @@ impl<'db> PEP695TypeAliasType<'db> {
         },
         heap_size=ruff_memory_usage::heap_size
     )]
-    pub(super) fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
+    pub fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
         let definition = self.definition(db);
         let DefinitionKind::TypeAlias(type_alias_stmt_node) = definition.kind(db) else {
             return Type::unknown();
@@ -289,7 +285,7 @@ impl<'db> PEP695TypeAliasType<'db> {
     }
 
     #[salsa::tracked(returns(copy), cycle_initial=|_, _, _, _| None, heap_size=ruff_memory_usage::heap_size)]
-    pub(crate) fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
+    pub fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
         let definition = self.definition(db);
         let DefinitionKind::TypeAlias(type_alias_stmt_node) = definition.kind(db) else {
             return None;
@@ -303,7 +299,7 @@ impl<'db> PEP695TypeAliasType<'db> {
 
 /// Find the `name` and `value` arguments to `TypeAliasType`. If either is supplied
 /// twice, use the positional argument for error recovery.
-pub(super) fn type_alias_arguments(arguments: &ast::Arguments) -> Option<(&ast::Expr, &ast::Expr)> {
+pub fn type_alias_arguments(arguments: &ast::Arguments) -> Option<(&ast::Expr, &ast::Expr)> {
     let name = factory_name_argument(arguments)?;
     let value = arguments.args.get(1).or_else(|| {
         arguments
@@ -325,14 +321,14 @@ pub struct ManualPEP695TypeAliasType<'db> {
     pub definition: Definition<'db>,
 
     #[returns(copy)]
-    pub(super) typing_module: TypingModule,
+    pub typing_module: TypingModule,
 
     #[returns(copy)]
-    pub(super) specialization: Option<Specialization<'db>>,
+    pub specialization: Option<Specialization<'db>>,
 
     /// Keeps recursive references stable while their alias body is materialized lazily.
     #[returns(copy)]
-    pub(super) materialization_kind: Option<MaterializationKind>,
+    pub materialization_kind: Option<MaterializationKind>,
 }
 
 // The Salsa heap is tracked separately.
@@ -377,7 +373,7 @@ impl<'db> ManualPEP695TypeAliasType<'db> {
         },
         heap_size=ruff_memory_usage::heap_size
     )]
-    pub(crate) fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
+    pub fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
         let definition = self.definition(db);
         let module = parsed_module(db, definition.python_file(db)).load(db);
         let DefinitionKind::Assignment(assignment) = definition.kind(db) else {
@@ -413,7 +409,7 @@ impl<'db> ManualPEP695TypeAliasType<'db> {
     }
 
     #[salsa::tracked(returns(copy), cycle_initial=|_, _, _, _| None, heap_size=ruff_memory_usage::heap_size)]
-    pub(crate) fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
+    pub fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
         let definition = self.definition(db);
         let file = definition.program_file(db);
         let env = ProgramEnvironment::from_file(file);
@@ -504,7 +500,7 @@ pub enum TypeAliasType<'db> {
 
 /// Visit an alias's type arguments without evaluating its value.
 /// This includes arguments for parameters that the alias's value does not use.
-pub(super) fn walk_type_alias_arguments<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_type_alias_arguments<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     type_alias: TypeAliasType<'db>,
     visitor: &V,
@@ -514,7 +510,7 @@ pub(super) fn walk_type_alias_arguments<'db, V: visitor::TypeVisitor<'db> + ?Siz
     }
 }
 
-pub(super) fn walk_type_alias_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
+pub fn walk_type_alias_type<'db, V: visitor::TypeVisitor<'db> + ?Sized>(
     db: &'db dyn Db,
     type_alias: TypeAliasType<'db>,
     visitor: &V,
@@ -554,7 +550,7 @@ impl<'db> TypeAliasType<'db> {
         cycle_summary(db, self.unspecialized(db), ())
     }
 
-    pub(super) fn known_class(self, db: &'db dyn Db) -> KnownClass {
+    pub fn known_class(self, db: &'db dyn Db) -> KnownClass {
         match self {
             TypeAliasType::PEP695(_) => KnownClass::TypeAliasType,
             TypeAliasType::ManualPEP695(type_alias) => {
@@ -563,14 +559,14 @@ impl<'db> TypeAliasType<'db> {
         }
     }
 
-    pub(crate) fn name(self, db: &'db dyn Db) -> &'db str {
+    pub fn name(self, db: &'db dyn Db) -> &'db str {
         match self {
             TypeAliasType::PEP695(type_alias) => type_alias.name(db),
             TypeAliasType::ManualPEP695(type_alias) => type_alias.name(db),
         }
     }
 
-    pub(crate) fn definition(self, db: &'db dyn Db) -> Definition<'db> {
+    pub fn definition(self, db: &'db dyn Db) -> Definition<'db> {
         match self {
             TypeAliasType::PEP695(type_alias) => type_alias.definition(db),
             TypeAliasType::ManualPEP695(type_alias) => type_alias.definition(db),
@@ -623,7 +619,7 @@ impl<'db> TypeAliasType<'db> {
     /// already being projected and must stay out of the materialization cache. The raw alias body
     /// is still inferred independently by Salsa. Other operations retain ordinary caching unless
     /// their recursion state also requires context-dependent expansion.
-    pub(super) fn value_type_with_recursion(
+    pub fn value_type_with_recursion(
         self,
         db: &'db dyn Db,
         context: Option<&TypeRecursionContext<'db>>,
@@ -670,7 +666,7 @@ impl<'db> TypeAliasType<'db> {
         )
     }
 
-    pub(crate) fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
+    pub fn raw_value_type(self, db: &'db dyn Db) -> Type<'db> {
         match self {
             TypeAliasType::PEP695(type_alias) => type_alias.raw_value_type(db),
             TypeAliasType::ManualPEP695(type_alias) => type_alias.raw_value_type(db),
@@ -678,7 +674,7 @@ impl<'db> TypeAliasType<'db> {
     }
 
     /// Returns the alias without an applied specialization or pending materialization.
-    pub(super) fn unspecialized(self, db: &'db dyn Db) -> Self {
+    pub fn unspecialized(self, db: &'db dyn Db) -> Self {
         match self {
             TypeAliasType::PEP695(alias) => TypeAliasType::PEP695(alias.unspecialized(db)),
             TypeAliasType::ManualPEP695(alias) => {
@@ -697,7 +693,7 @@ impl<'db> TypeAliasType<'db> {
         }
     }
 
-    pub(super) fn materialization_kind(self, db: &'db dyn Db) -> Option<MaterializationKind> {
+    pub fn materialization_kind(self, db: &'db dyn Db) -> Option<MaterializationKind> {
         match self {
             TypeAliasType::PEP695(alias) => alias.materialization_kind(db),
             TypeAliasType::ManualPEP695(alias) => alias.materialization_kind(db),
@@ -734,21 +730,21 @@ impl<'db> TypeAliasType<'db> {
         }
     }
 
-    pub(crate) fn as_pep_695_type_alias(self) -> Option<PEP695TypeAliasType<'db>> {
+    pub fn as_pep_695_type_alias(self) -> Option<PEP695TypeAliasType<'db>> {
         match self {
             TypeAliasType::PEP695(type_alias) => Some(type_alias),
             TypeAliasType::ManualPEP695(_) => None,
         }
     }
 
-    pub(crate) fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
+    pub fn generic_context(self, db: &'db dyn Db) -> Option<GenericContext<'db>> {
         match self {
             TypeAliasType::PEP695(type_alias) => type_alias.generic_context(db),
             TypeAliasType::ManualPEP695(type_alias) => type_alias.generic_context(db),
         }
     }
 
-    pub(crate) fn specialization(self, db: &'db dyn Db) -> Option<Specialization<'db>> {
+    pub fn specialization(self, db: &'db dyn Db) -> Option<Specialization<'db>> {
         match self {
             TypeAliasType::PEP695(type_alias) => type_alias.specialization(db),
             TypeAliasType::ManualPEP695(type_alias) => type_alias.specialization(db),
@@ -764,7 +760,7 @@ impl<'db> TypeAliasType<'db> {
     }
 
     /// Apply a mapping, retaining the alias's identity when its mapped body is unchanged.
-    pub(super) fn apply_type_mapping_impl<'a>(
+    pub fn apply_type_mapping_impl<'a>(
         self,
         db: &'db dyn Db,
         type_mapping: &TypeMapping<'a, 'db>,
@@ -895,7 +891,7 @@ impl<'db> TypeAliasType<'db> {
         }
     }
 
-    pub(crate) fn apply_specialization(
+    pub fn apply_specialization(
         self,
         db: &'db dyn Db,
         f: impl FnOnce(GenericContext<'db>) -> Specialization<'db>,
@@ -911,7 +907,7 @@ impl<'db> TypeAliasType<'db> {
     }
 
     /// Returns a struct that can display the fully qualified name of this type alias.
-    pub(crate) fn qualified_name(self, db: &'db dyn Db) -> QualifiedTypeAliasName<'db> {
+    pub fn qualified_name(self, db: &'db dyn Db) -> QualifiedTypeAliasName<'db> {
         QualifiedTypeAliasName::new(db, self.definition(db), self.name(db))
     }
 }
@@ -937,7 +933,7 @@ impl<'db> TypeAliasType<'db> {
         cycle_initial=|_, _, _, _, _| VarianceTerm::BIVARIANT,
         heap_size=ruff_memory_usage::heap_size
     )]
-    pub(in crate::types) fn variance_equation(
+    pub fn variance_equation(
         self,
         db: &'db dyn Db,
         typevar: BoundTypeVarIdentity<'db>,
@@ -979,7 +975,7 @@ impl<'db> TypeAliasType<'db> {
 // have the same components. You'd expect them to compare equal, but they'd compare
 // unequal if `PartialEq`/`Eq` were naively derived.
 #[derive(Clone, Copy)]
-pub(crate) struct QualifiedTypeAliasName<'db> {
+pub struct QualifiedTypeAliasName<'db> {
     db: &'db dyn Db,
     definition: Definition<'db>,
     name: &'db str,
@@ -987,7 +983,7 @@ pub(crate) struct QualifiedTypeAliasName<'db> {
 
 impl<'db> QualifiedTypeAliasName<'db> {
     /// Qualify an alias name using the scope in which it was defined.
-    pub(super) fn new(db: &'db dyn Db, definition: Definition<'db>, name: &'db str) -> Self {
+    pub fn new(db: &'db dyn Db, definition: Definition<'db>, name: &'db str) -> Self {
         Self {
             db,
             definition,
@@ -999,7 +995,7 @@ impl<'db> QualifiedTypeAliasName<'db> {
     ///
     /// For example, calling this method on a type alias `D` inside a class `C` in module `a.b`
     /// would return `["a.b", "C"]`.
-    pub(crate) fn components_excluding_self(&self) -> Vec<String> {
+    pub fn components_excluding_self(&self) -> Vec<String> {
         qualified_name_components_from_scope(self.db, self.definition.scope_id(self.db))
     }
 }
